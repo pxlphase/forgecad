@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForgeCAD — Hidden-Target Benchmark Engineering Dashboard</title>
+  <style>
+    :root {
+      --bg-base: #0b1120;
+      --bg-card: #111827;
+      --bg-card-hover: #1e293b;
+      --border: #1f2937;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-indigo: #818cf8;
+      --accent-rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+      padding: 2rem 2.5rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .brand-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .brand-title span { color: var(--accent-cyan); }
+    .subtitle { color: var(--text-muted); font-size: 0.92rem; margin-top: 0.25rem; }
+    .meta-pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.3rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin: 0.35rem 0 0.2rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .text-cyan { color: var(--accent-cyan); }
+    .text-emerald { color: var(--accent-emerald); }
+    .text-amber { color: var(--accent-amber); }
+    .text-indigo { color: var(--accent-indigo); }
+    .controls {
+      display: flex;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-input, .select-filter {
+      background: var(--bg-card);
+      border: 1px solid #334155;
+      color: var(--text-main);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .search-input { min-width: 260px; }
+    .table-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      padding: 0.8rem 0.9rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #0f172a;
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      user-select: none;
+    }
+    tr:hover td { background: rgba(30, 41, 59, 0.55); }
+    .num { text-align: right; }
+    .center { text-align: center; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .badge-pass { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-fail { background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .pill-level { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+    .pill-mod { background: #1e1b4b; color: #a5b4fc; border: 1px solid #312e81; }
+    .metric-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .bar-bg { width: 72px; height: 5px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-cyan { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .task-link { color: #f8fafc; text-decoration: none; border-bottom: 1px dashed #475569; }
+    .task-link:hover { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+    .diag-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-size: 0.78rem;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+    }
+    .diag-link:hover { background: rgba(56, 189, 248, 0.12); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand-title">Forge<span>CAD</span> Multi-Agent Benchmark Dashboard</div>
+      <div class="subtitle">Hidden-Target 3D B-Rep &amp; Mesh Evaluation Suite (L1–L4, ISO/NEMA/AGMA Standards &amp; Image-to-CAD)</div>
+    </div>
+    <div class="meta-pill">
+      Tasks: 10 &nbsp;|&nbsp; Total Runtime: 48.00s &nbsp;|&nbsp; Regimes: Raw / Normalized / 24-Rot ICP
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Compilation Rate</div>
+      <div class="kpi-value text-emerald">100.0%</div>
+      <div class="kpi-sub">Valid OpenCascade B-Rep Solids</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CADTests Pass Rate</div>
+      <div class="kpi-value text-cyan">100.0%</div>
+      <div class="kpi-sub">Executable B-Rep Unit Assertions</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Mean Volumetric IoU</div>
+      <div class="kpi-value text-cyan">95.5%</div>
+      <div class="kpi-sub">Norm: 98.2% | Raw: 96.6%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Median Chamfer Distance</div>
+      <div class="kpi-value text-indigo">0.280</div>
+      <div class="kpi-sub">CD L2 (&times;10<sup>3</sup>) &bull; Mean F1@2%: 94.6%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Hackathon Score</div>
+      <div class="kpi-value text-amber">96.08</div>
+      <div class="kpi-sub">Out of 100.0 Leaderboard Scale</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <input type="text" id="searchBox" class="search-input" placeholder="Filter by task ID, level, or source..." oninput="filterRows()" />
+    <select id="levelFilter" class="select-filter" onchange="filterRows()">
+      <option value="ALL">All Difficulty Levels</option>
+      <option value="L1_Primitive">L1 Primitive</option>
+      <option value="L2_Mechanical">L2 Mechanical</option>
+      <option value="L3_Advanced">L3 Advanced</option>
+      <option value="L4_Standards">L4 Standards</option>
+      <option value="Image2CAD">Image2CAD</option>
+    </select>
+  </section>
+
+  <div class="table-container">
+    <table id="benchTable">
+      <thead>
+        <tr>
+          <th>Task ID</th>
+          <th>Level</th>
+          <th>Modality</th>
+          <th>Status</th>
+          <th>Selected Source</th>
+          <th class="num">CADTests</th>
+          <th class="num">IoU (ICP-24)</th>
+          <th class="num">IoU (Norm)</th>
+          <th class="num">IoU (Raw)</th>
+          <th class="num">CD (&times;10<sup>3</sup>)</th>
+          <th class="num">F-Score @ 2%</th>
+          <th class="num">Hackathon Score</th>
+          <th class="num">Time</th>
+          <th class="center">Diagnostic</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+            <tr data-level="L1_Primitive" data-modality="prompt_only" data-task="l1_filleted_mounting_plate">
+              <td class="mono font-semibold">
+                <a href="L1_filleted_mounting_plate/L1_filleted_mounting_plate_report.md" class="task-link" title="View Part Audit Report">L1_filleted_mounting_plate</a>
+              </td>
+              <td><span class="pill pill-level">L1_Primitive</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:rectangular_mounting_plate</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">95.0%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:95.0%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">97.1%</td>
+              <td class="num mono">97.1%</td>
+              <td class="num mono">0.176</td>
+              <td class="num mono">96.5%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">96.4</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:96.4%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1906 ms</td>
+              <td class="center"><a href="L1_filleted_mounting_plate/L1_filleted_mounting_plate_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L2_Mechanical" data-modality="prompt_only" data-task="l2_flanged_hub_coupling">
+              <td class="mono font-semibold">
+                <a href="L2_flanged_hub_coupling/L2_flanged_hub_coupling_report.md" class="task-link" title="View Part Audit Report">L2_flanged_hub_coupling</a>
+              </td>
+              <td><span class="pill pill-level">L2_Mechanical</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:flanged_pipe_coupling</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">93.5%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:93.5%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">96.2%</td>
+              <td class="num mono">96.2%</td>
+              <td class="num mono">0.299</td>
+              <td class="num mono">93.0%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">94.4</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:94.4%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">2054 ms</td>
+              <td class="center"><a href="L2_flanged_hub_coupling/L2_flanged_hub_coupling_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L2_Mechanical" data-modality="prompt_only" data-task="l2_reinforced_l_bracket">
+              <td class="mono font-semibold">
+                <a href="L2_reinforced_l_bracket/L2_reinforced_l_bracket_report.md" class="task-link" title="View Part Audit Report">L2_reinforced_l_bracket</a>
+              </td>
+              <td><span class="pill pill-level">L2_Mechanical</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:l_bracket_reinforced</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">95.5%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:95.5%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">98.5%</td>
+              <td class="num mono">98.5%</td>
+              <td class="num mono">0.312</td>
+              <td class="num mono">92.2%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">95.3</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:95.3%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1429 ms</td>
+              <td class="center"><a href="L2_reinforced_l_bracket/L2_reinforced_l_bracket_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L3_Advanced" data-modality="prompt_only" data-task="l3_counterbored_pillow_block">
+              <td class="mono font-semibold">
+                <a href="L3_counterbored_pillow_block/L3_counterbored_pillow_block_report.md" class="task-link" title="View Part Audit Report">L3_counterbored_pillow_block</a>
+              </td>
+              <td><span class="pill pill-level">L3_Advanced</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:counterbored_bearing_housing</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">97.4%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:97.4%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.139</td>
+              <td class="num mono">99.6%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">98.6</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:98.6%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1311 ms</td>
+              <td class="center"><a href="L3_counterbored_pillow_block/L3_counterbored_pillow_block_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L3_Advanced" data-modality="prompt_only" data-task="l3_conical_reducer_nozzle">
+              <td class="mono font-semibold">
+                <a href="L3_conical_reducer_nozzle/L3_conical_reducer_nozzle_report.md" class="task-link" title="View Part Audit Report">L3_conical_reducer_nozzle</a>
+              </td>
+              <td><span class="pill pill-level">L3_Advanced</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:conical_reducer_bushing</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">97.9%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:97.9%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.271</td>
+              <td class="num mono">95.0%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">97.6</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:97.6%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1357 ms</td>
+              <td class="center"><a href="L3_conical_reducer_nozzle/L3_conical_reducer_nozzle_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L4_Standards" data-modality="prompt_only" data-task="l4_nema17_standard_mount_plate">
+              <td class="mono font-semibold">
+                <a href="L4_nema17_standard_mount_plate/L4_nema17_standard_mount_plate_report.md" class="task-link" title="View Part Audit Report">L4_nema17_standard_mount_plate</a>
+              </td>
+              <td><span class="pill pill-level">L4_Standards</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:rectangular_mounting_plate</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">97.5%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:97.5%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.197</td>
+              <td class="num mono">98.5%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">98.3</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:98.3%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1503 ms</td>
+              <td class="center"><a href="L4_nema17_standard_mount_plate/L4_nema17_standard_mount_plate_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L4_Standards" data-modality="prompt_only" data-task="l4_spur_gear_keyway">
+              <td class="mono font-semibold">
+                <a href="L4_spur_gear_keyway/L4_spur_gear_keyway_report.md" class="task-link" title="View Part Audit Report">L4_spur_gear_keyway</a>
+              </td>
+              <td><span class="pill pill-level">L4_Standards</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:spur_gear_with_keyway</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">95.8%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:95.8%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.319</td>
+              <td class="num mono">92.5%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">95.4</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:95.4%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">2339 ms</td>
+              <td class="center"><a href="L4_spur_gear_keyway/L4_spur_gear_keyway_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="L5_Complex" data-modality="prompt_only" data-task="l5_extruded_fin_heatsink">
+              <td class="mono font-semibold">
+                <a href="L5_extruded_fin_heatsink/L5_extruded_fin_heatsink_report.md" class="task-link" title="View Part Audit Report">L5_extruded_fin_heatsink</a>
+              </td>
+              <td><span class="pill pill-level">L5_Complex</span></td>
+              <td><span class="pill pill-mod">prompt_only</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:fin_heatsink_extrusion</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">94.7%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:94.7%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.366</td>
+              <td class="num mono">88.7%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">94.2</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:94.2%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">1428 ms</td>
+              <td class="center"><a href="L5_extruded_fin_heatsink/L5_extruded_fin_heatsink_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="Image2CAD" data-modality="image_and_prompt" data-task="image2cad_u_clevis_bracket">
+              <td class="mono font-semibold">
+                <a href="Image2CAD_u_clevis_bracket/Image2CAD_u_clevis_bracket_report.md" class="task-link" title="View Part Audit Report">Image2CAD_u_clevis_bracket</a>
+              </td>
+              <td><span class="pill pill-level">Image2CAD</span></td>
+              <td><span class="pill pill-mod">image_and_prompt</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:u_channel_bracket</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">91.0%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:91.0%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">90.6%</td>
+              <td class="num mono">74.5%</td>
+              <td class="num mono">0.289</td>
+              <td class="num mono">95.5%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">93.7</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:93.7%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">11783 ms</td>
+              <td class="center"><a href="Image2CAD_u_clevis_bracket/Image2CAD_u_clevis_bracket_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+            <tr data-level="Image2CAD" data-modality="image_and_prompt" data-task="image2cad_cross_pipe_manifold">
+              <td class="mono font-semibold">
+                <a href="Image2CAD_cross_pipe_manifold/Image2CAD_cross_pipe_manifold_report.md" class="task-link" title="View Part Audit Report">Image2CAD_cross_pipe_manifold</a>
+              </td>
+              <td><span class="pill pill-level">Image2CAD</span></td>
+              <td><span class="pill pill-mod">image_and_prompt</span></td>
+              <td><span class="badge badge-pass">VALID B-REP</span></td>
+              <td class="mono">parametric_compiler:cross_manifold_fitting</td>
+              <td class="num">100%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-cyan">96.8%</span>
+                  <div class="bar-bg"><div class="bar-fill bar-cyan" style="width:96.8%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">100.0%</td>
+              <td class="num mono">0.272</td>
+              <td class="num mono">94.9%</td>
+              <td class="num">
+                <div class="metric-cell">
+                  <span class="mono font-bold text-emerald">97.1</span>
+                  <div class="bar-bg"><div class="bar-fill bar-emerald" style="width:97.1%"></div></div>
+                </div>
+              </td>
+              <td class="num mono">20541 ms</td>
+              <td class="center"><a href="Image2CAD_cross_pipe_manifold/Image2CAD_cross_pipe_manifold_diagnostic.png" class="diag-link" target="_blank">7-View PNG</a></td>
+            </tr>
+            
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    function filterRows() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const lvl = document.getElementById('levelFilter').value;
+      const rows = document.querySelectorAll('#benchTable tbody tr');
+      rows.forEach(r => {
+        const textMatch = r.innerText.toLowerCase().includes(q);
+        const lvlMatch = (lvl === 'ALL') || (r.getAttribute('data-level') === lvl);
+        r.style.display = (textMatch && lvlMatch) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

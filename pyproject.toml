@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgecad"
+version = "0.1.0"
+description = "Hybrid Agentic Text/Image-to-CAD System with Safe B-Rep Kernel, Vision2CAD Explicit Referencing, CADTests Verification, and Continuous Parameter Optimization"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "cadquery>=2.4.0",
+    "trimesh>=4.0.0",
+    "scipy>=1.11.0",
+    "numpy>=1.24.0",
+    "pillow>=10.0.0",
+    "matplotlib>=3.8.0",
+    "opencv-python-headless>=4.8.0",
+    "pydantic>=2.5.0",
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+    "httpx>=0.26.0",
+    "huggingface-hub>=0.20.0",
+    "pytest>=8.0.0",
+    "networkx>=3.0",
+    "rtree>=1.1.0",
+    "manifold3d>=2.5.0",
+]
+
+[project.scripts]
+forgecad = "forgecad.cli:main"

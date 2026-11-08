@@ -1,0 +1,151 @@
+# ForgeCAD — Master Portable Context & LLM Handoff Bible (`CONTEXT_HANDOFF.md`)
+
+> **HOW TO USE THIS FILE IN A NEW CHAT OR ANOTHER LLM (ChatGPT, Claude, Gemini, Cursor, Antigravity):**
+> Attach or paste this file (`CONTEXT_HANDOFF.md`) at the start of any new conversation. It contains the complete context, competition specifications, 2025–2026 SOTA literature synthesis, mathematical formulas, OpenCascade/CadQuery edge-case defenses, 6-subagent architecture, 18 parametric industrial templates, engineering standards KB, benchmark scores, and live links to your GitHub repo (`https://github.com/pxlphase/forgecad`) and Google Drive (`TOY/` folder `1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`).
+
+---
+
+## 1. Mission & Competition Context
+
+- **Event**: **Sphere Forge #1: Prompt to CAD | Agentic CAD Hackathon** (`https://forge.sphere-intelligence.eu/`, Munich, Germany — keynotes by NVIDIA and BMW Group).
+- **Challenge Statement**:
+  *"Build an agent that turns a prompt or an image into a CAD model. Every submission is scored on geometric similarity to a hidden target part. The top four scores will pitch live in front of the jury."*
+- **Hardware & Infrastructure Available**:
+  - **Local Rig**: NVIDIA RTX 4060 (`8 GB VRAM`) — runs 2B Vision-Language-to-CAD open-weight checkpoints (`Qwen2-VL-2B` backbone in `BF16` at `~4.2 GB VRAM`) + full OpenCascade (`CadQuery 2.8.0`) + `manifold3d` + `trimesh` + `scipy` stack.
+  - **On-Site Hackathon Compute**: Stronger NVIDIA GPUs (`A100` / `H100` / `RTX 4090` / `L40S`) and/or Frontier VLM APIs (`GPT-4o`, `Claude 3.7 Sonnet`, `Gemini 2.5 Pro`, `Qwen2.5-VL-72B`).
+  - **Private GitHub Repository**: `https://github.com/pxlphase/forgecad`
+  - **Google Drive Storage (5 TB)**: Folder `TOY/` (`https://drive.google.com/drive/folders/1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`, ID: `1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`).
+
+---
+
+## 2. 2025–2026 SOTA Literature Synthesis & What Existing Models Miss
+
+| Research System | Date / Venue | Core Mechanism | Critical Flaw We Solved in `ForgeCAD` |
+| :--- | :--- | :--- | :--- |
+| **`cadrille`** (`maksimko123/cadrille-rl`) | May 2025 (`arXiv:2505.22914`) | `Qwen2-VL-2B` fine-tuned with Online RL (`Dr. CPPO`) on point clouds, multi-view images, and text. | Trained predominantly on legacy Sketch+Extrude shapes; struggles on explicit ISO/NEMA/DIN engineering standards and continuous dimension tuning. |
+| **`CADEvolve`** (`kulibinai/cadevolve-rl1`) | Feb 2026 (`arXiv:2602.16317`) | Program evolution expanding `CadQuery` beyond extrude to revolve, loft, sweep, fillet, chamfer, and patterns (`93.1%` IoU on `CADEvolve-Bench`). | Direct one-shot generation still suffers from unguarded `.fillet(r)` crashes and slight aspect-ratio drift from 2D images. |
+| **`CADReasoner`** (`kulibinai/cadreasoner`) | CVPR 2026 | Test-time iterative `CadQuery` program editing using target vs. rendered candidate image pairs (`96.65%` median IoU on `MV2Cyl`). | Lacks symbolic B-Rep topology introspection (cannot tell *why* a hole is blind vs. through or by how many millimeters a dimension is off). |
+| **`CADENA`** (`kulibinai/cadena`) | Aug 2026 (`arXiv:2608.00799`) | Stepwise operation-by-operation CSG decomposition with residual visual feedback (`77.7%` mean IoU on 3,396 real mechanical parts in `CADENA-Bench`). | Requires 3D mesh/point-cloud residuals at each step; for single-image/text inputs, we adapted its CSG feature-tree decomposition into `TopologyPlannerSubAgent`. |
+| **`CADFit`** | Mar 2026 (`arXiv:2603.16400`) | Separates **Discrete Program Structure Generation** from **Continuous Parameter Optimization** (`91.85%` IoU). | Standard `scipy.optimize.minimize(method="Powell")` wastes 15+ evaluations line-searching a single parameter. We replaced it with **Finite-Difference Bounding-Box Jacobian Jumping + Adaptive Compass Search**. |
+| **`Vision2CAD` & `Ortho2CAD`** | Mar 2026 (`arXiv:2603.20545`, `2603.13339`) | Decouples VLM semantic planning from deterministic OpenCV 2D metrology (aspect ratio, Hough lines, Ransac ellipses). | Implemented in `forgecad/vision/metrology.py` (`analyze_input_image`) to seed exact geometric ratios before LLM generation. |
+| **`CADTestBench` & `Text2CAD-Bench`** | Mar–May 2026 (`arXiv:2603.11226`, `2605.18430`) | Evaluates CAD via executable B-Rep unit tests (`CADTests`) across `L1`–`L4` difficulty levels. | Built directly into our self-verification critic (`forgecad/eval/cad_tests.py`) so the agent catches errors *without* needing access to the hidden target part. |
+
+---
+
+## 3. Critical OpenCascade & Geometric Scoring Traps Solved in `ForgeCAD`
+
+1. **Silent OpenCascade Fillet Corruption (`BRepCheck_Analyzer` Trap)**:
+   - *Flaw*: Calling `cq.Workplane.fillet(r)` with a borderline or slightly oversized radius on a subset of edges can return without raising `StdFail_NotDone`, yet silently produce a self-intersecting, invalid B-Rep (`BRepCheck_Analyzer(shape.wrapped).IsValid() == False`) whose bounding box explodes by $10\times$.
+   - *Our Solution* ([`safe_cq.py`](file:///home/antigravity/forgecad/forgecad/kernel/safe_cq.py)): `safe_fillet` and `safe_chamfer` wrap `cq.Workplane.fillet` / `.chamfer`. Every candidate fillet (`[1.0, 0.85, 0.70, 0.55, 0.40, 0.25, 0.10] * r`) is validated via `_is_valid_modified_solid(orig_wp, mod_wp)`, which checks BOTH `BRepCheck_Analyzer(s).IsValid()` AND that bounding-box extents did not bloat by $>5\%$.
+2. **Exact Internal Hole vs. External Cylindrical Boss Classification**:
+   - *Flaw*: For a full $360^\circ$ cylindrical face in OpenCascade, `face.Center()` lies in empty space on the cylinder's central axis, making radial vectors from `face.Center()` equal to zero — causing naive inspectors to misclassify outer cylindrical hubs/bosses as holes.
+   - *Our Solution* ([`inspector.py`](file:///home/antigravity/forgecad/forgecad/kernel/inspector.py)): We evaluate a point directly on the curved cylinder surface at UV midpoint `(0.5 * (u0 + u1), 0.5 * (v0 + v1))` via `BRepAdaptor_Surface.Value(u_mid, v_mid)`, compute the outward vector from the cylinder axis `radial_out = surf_pt - axis_proj_pt`, and take the dot product with the oriented B-Rep face normal `face.normalAt(surf_pt)`:
+     $$\text{is\_internal\_hole} \iff \vec{n}_{\text{surf}} \cdot \vec{r}_{\text{out}} < 0$$
+3. **Coplanar Boolean Slivers & Sketch-Plane 2D Axis Inversions**:
+   - *Flaw*: Subtracting a cylinder of height $H$ from a plate of height $H$ leaves $0.000\text{ mm}$ coplanar caps that cause non-manifold STL exports; chaining `.faces(">X").workplane().hole(...)` frequently swaps local $(u,v)$ coordinates.
+   - *Our Solution* ([`SafeCADHelper` (`fc`) in `safe_cq.py`](file:///home/antigravity/forgecad/forgecad/kernel/safe_cq.py)): Pre-injected into every `CadQuery` execution namespace with global 3D coordinates and automatic $\epsilon = 0.02\text{ mm}$ boolean overcut:
+     - `fc.box(dx, dy, dz, center=(cx, cy, cz))`
+     - `fc.cylinder(radius, height, center=(cx, cy, cz), axis=(ax, ay, az), centered=True)`
+     - `fc.cut_through_hole(part, diameter, center=(cx, cy, cz), axis=(ax, ay, az))`
+     - `fc.cut_blind_hole(part, diameter, depth, surface_point=(x, y, z), inward_normal=(nx, ny, nz))`
+     - `fc.cut_counterbore_global(part, hole_diameter, cbore_diameter, cbore_depth, surface_point=(x, y, z), inward_normal=(nx, ny, nz))`
+     - `fc.polar_holes(part, bolt_circle_diameter, hole_diameter, count, center=(0,0,0), axis=(0,0,1))`
+     - `fc.rect_holes(part, hole_diameter, x_spacing, y_spacing, nx, ny, center=(0,0,0), axis=(0,0,1))`
+4. **The `0.0 IoU` Origin / Orientation Mismatch Trap**:
+   - *Flaw*: An exact part modeled at `Z >= 0` (`bottom_center`) scored against a hidden target centered at `(0,0,0)` (`center`) or rotated by $90^\circ$ gets near-zero raw Volumetric IoU.
+   - *Our Solution* ([`pose_normalizer.py`](file:///home/antigravity/forgecad/forgecad/kernel/pose_normalizer.py) & [`metrics.py`](file:///home/antigravity/forgecad/forgecad/eval/metrics.py)): Canonicalizes all generated solids to `(0,0,0)` center-of-bounding-box by default (configurable to `bottom_center` or `min_corner`), and evaluates similarity across **3 alignment regimes**:
+     1. `raw`: Direct world coordinates.
+     2. `normalized`: Centered at `(0,0,0)` and scaled to unit cube.
+     3. `icp_24`: Multi-start registration across all **24 proper octahedral cube rotations** ($SO(3)$ axis permutations) + **4 PCA principal-axis sign flips** + damped Kabsch point-to-point ICP.
+5. **Small-Budget Continuous Parameter Optimization (`CADFit`)**:
+   - *Our Solution* ([`param_optimizer.py`](file:///home/antigravity/forgecad/forgecad/vision/param_optimizer.py)): Every generated script uses a top-level `PARAMS = {...}` dict and `def build(p=PARAMS): ...`. When optimizing against a target mesh (`optimize_parameters_to_mesh`), Stage 1 runs $N$ finite-difference probes to compute the **Bounding-Box Jacobian** $\partial (\text{extents}, \text{volume}) / \partial p_i$ and jumps directly to the analytical dimension match in $N+1$ evaluations; Stage 2 refines internal features (bores, hole spacing, fillets) via **Adaptive Compass Pattern Search**.
+
+---
+
+## 4. Directory Structure & Module Inventory (`/home/antigravity/forgecad`)
+
+```text
+forgecad/
+├── pyproject.toml                       # Package config & CLI entrypoint (`forgecad`)
+├── README.md                            # Quickstart & architecture overview
+├── CONTEXT_HANDOFF.md                   # THIS FILE — Master portable LLM context bible
+├── scripts/
+│   └── bootstrap_rtx4060.py             # Pre-pulls HF datasets & Qwen2-VL-2B checkpoints
+├── forgecad/
+│   ├── __init__.py
+│   ├── cli.py                           # CLI: `generate`, `score`, `benchmark`, `serve`
+│   ├── kernel/
+│   │   ├── safe_cq.py                   # Sandbox, safe_fillet/chamfer, BRepCheck, SafeCADHelper (fc)
+│   │   ├── inspector.py                 # BRepReport, UV-midpoint hole vs. boss classifier
+│   │   └── pose_normalizer.py           # Canonical pose normalizer + 24-Octahedral + PCA ICP
+│   ├── eval/
+│   │   ├── metrics.py                   # Exact manifold3d Volumetric IoU, CD x10^3, HD, F1, NC, GMS
+│   │   └── cad_tests.py                 # Executable B-Rep unit test suite (CADTestBench style)
+│   ├── vision/
+│   │   ├── renderer.py                  # ~3ms NumPy/OpenCV Z-buffer renderer & 7-view diagnostic sheet
+│   │   ├── metrology.py                 # OpenCV contour/hole/symmetry/ellipse 2D metrology
+│   │   └── param_optimizer.py           # CADFit Bounding-Box Jacobian + Compass Search optimizer
+│   ├── agent/
+│   │   ├── standards_kb.py              # ISO M2-M20, NEMA 14-34, Bearings, DIN 6885 Keyways, ISO Gears
+│   │   ├── rag_library.py               # 18 parameterized industrial CadQuery templates + retriever
+│   │   ├── backends.py                  # HybridEnsembleBackend (API VLM + Local 2B HF + Rule Compiler)
+│   │   ├── subagents.py                 # 6 specialist CAD sub-agents + MultiAgentTelemetry + CSGFeaturePlan
+│   │   └── orchestrator.py              # End-to-end ForgeCADOrchestrator wiring all 6 sub-agents & reports
+│   ├── reporting/
+│   │   └── report_engine.py             # Per-part `<name>_report.md/.json` & `benchmark_dashboard.html`
+│   ├── datasets/
+│   │   ├── benchmark_suite.py           # 10-task hidden-target benchmark across L1-L5, Standards, Image2CAD
+│   │   └── hf_bootstrapper.py           # HuggingFace Hub inspector & downloader
+│   └── app/
+│       └── server.py                    # FastAPI REST endpoints (`/api/generate`, `/api/score`) + Web UI
+└── tests/
+    └── test_forgecad.py                 # 6 integration & edge-case tests (`pytest`)
+```
+
+---
+
+## 5. The 6 Specialist Sub-Agents (`forgecad/agent/subagents.py`)
+
+Every call to `ForgeCADOrchestrator.run(req)` coordinates 6 specialized sub-agents and logs a full `MultiAgentTelemetry` trace into `<part_name>_report.md` and `<part_name>_report.json`:
+
+1. **`MetrologyAndStandardsSubAgent`**: Extracts 2D CV metrology (`ImageMetrologyReport`), looks up engineering standards (`ISO_METRIC_FASTENERS`, `NEMA_MOUNTS`, `STANDARD_BEARINGS`, `DIN_6885_KEYWAYS`, `ISO_SPUR_GEAR_MODULES`), and compiles `CADSpecAssertions`.
+2. **`TopologyPlannerSubAgent`**: Builds an explicit `CSGFeaturePlan` (`part_family`, `coordinate_datum`, `primary_stock`, `additive_features`, `subtractive_features`, `patterns`, `finishing_ops`, `engineering_standards_applied`) and retrieves top RAG templates.
+3. **`ParametricSynthesisSubAgent`**: Queries `HybridEnsembleBackend` (`OpenAICompatibleBackend` + `LocalHFSpecialistBackend` + `RuleBasedParametricBackend`) to generate $K$ diverse `PARAMS + build(p)` candidate scripts.
+4. **`BRepVerificationAndRepairSubAgent`**: Executes candidates in `execute_cad_script`, runs `inspect_shape` and `run_cad_tests`, renders 7-view diagnostic sheets, and executes self-healing repair loops if any `CADTests` assertion fails.
+5. **`CADFitOptimizationSubAgent`**: Optimizes continuous `PARAMS` via `optimize_parameters_to_mesh` or `optimize_parameters_to_image`.
+6. **`PoseCanonicalizerAndJudgeSubAgent`**: Normalizes origin/scale via `canonicalize_shape`, exports `.step`, `.stl`, `.py`, and `_diagnostic.png`, computes multi-regime similarity (`raw`, `normalized`, `icp_24`), and triggers `generate_part_audit_report`.
+
+---
+
+## 6. The 18 Parametric Industrial Templates (`forgecad/agent/rag_library.py`)
+
+1. `rectangular_mounting_plate`: Filleted base plate with 4 rectangular corner holes + optional central bore.
+2. `flanged_pipe_coupling`: Circular flange + raised cylindrical boss/hub + central through bore + polar bolt circle.
+3. `l_bracket_reinforced`: Orthogonal L-bracket with base/wall mounting holes + optional triangular gusset rib + filleted outer edge.
+4. `u_channel_bracket`: Symmetric U-clevis bracket with coaxial horizontal pin holes + bottom base mounting hole.
+5. `counterbored_bearing_housing`: Pillow block base with central cylindrical boss + coaxial through-bore & counterbore + side bolt holes.
+6. `hex_flange_nut_body`: Hexagonal prism body (`across_flats`) + bottom circular washer flange + central bore.
+7. `stepped_drive_shaft`: 3-stage coaxial stepped cylinder (`d1`, `d2`, `d3`) + optional axial bore.
+8. `conical_reducer_bushing`: Hollow conical frustum pipe reducer transitioning between `bottom_outer_d` and `top_outer_d`.
+9. `slotted_adjustment_rail`: Filleted flat bar with central elongated stadium slot + end mounting holes.
+10. `cross_manifold_fitting`: Orthogonal 4-way intersecting cylindrical pipe cross manifold with internal intersecting bores.
+11. `t_profile_structural_block`: T-section extruded block with central vertical web + base mounting holes.
+12. `hollow_enclosure_box`: Shelled rectangular electronics enclosure (`outer_length x outer_width x outer_height`, `wall_thickness`) with open top.
+13. `spur_gear_with_keyway`: Parametric ISO module spur gear (`module_m`, `teeth_count`, `face_width`) + hub + shaft bore + DIN 6885 keyway slot.
+14. `v_belt_pulley_sheave`: Grooved V-belt pulley wheel with outer rim, circumferential groove channel, hub, bore, and polar web lightening holes.
+15. `slotted_shaft_clamp_collar`: Split clamping shaft collar with outer cylinder, central bore, radial clamping slit, and tangential cross-bolt hole.
+16. `fin_heatsink_extrusion`: Extruded multi-fin aluminum heatsink (`length`, `width`, `base_thickness`, `fin_count`, `fin_height`, `fin_thickness`, `mount_hole_d`).
+17. `flanged_90deg_pipe_elbow`: Orthogonal $90^\circ$ flanged pipe elbow with two perpendicular circular flanges, bolt circles, and internal bores.
+18. `ribbed_standoff_insulator`: Stepped/ribbed cylindrical bushing/insulator with axial core, alternating radial discs (`rib_count`), and central through bore.
+
+---
+
+## 7. Ready-to-Copy Prompt for Starting a New LLM Thread
+
+Copy and paste the block below when starting a new chat in any LLM:
+
+```markdown
+I am working on **ForgeCAD** (`https://github.com/pxlphase/forgecad`), a hybrid multi-agent Prompt & Image-to-CAD system built in Python (`CadQuery 2.8.0` / `OpenCascade`, `trimesh`, `manifold3d`, `OpenCV`, `FastAPI`) for the Sphere Forge #1 Agentic CAD Hackathon.
+I have attached `CONTEXT_HANDOFF.md` which documents our exact directory structure, 6-subagent pipeline (`forgecad/agent/subagents.py`), hardened B-Rep kernel (`forgecad/kernel/safe_cq.py`), 18 parametric templates (`forgecad/agent/rag_library.py`), engineering standards KB (`forgecad/agent/standards_kb.py`), and multi-regime geometric similarity scorer (`forgecad/eval/metrics.py`).
+Please read `CONTEXT_HANDOFF.md` carefully and preserve all architectural conventions (`PARAMS = {...}` + `def build(p=PARAMS): ...` + `fc` global-coordinate helpers + `BRepCheck_Analyzer` validation). My next task is: [DESCRIBE NEXT TASK HERE]
+```

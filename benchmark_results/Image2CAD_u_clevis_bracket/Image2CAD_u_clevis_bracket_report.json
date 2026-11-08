@@ -1,0 +1,1159 @@
+{
+  "part_name": "Image2CAD_u_clevis_bracket",
+  "prompt": "Reconstruct the symmetric U-channel clevis bracket shown in the image with coaxial side pin holes and a bottom mounting hole.",
+  "status": "VERIFIED PASS",
+  "selected_source": "parametric_compiler:u_channel_bracket",
+  "internal_confidence_score": 98.8,
+  "overall_hackathon_score": 93.68,
+  "total_time_ms": 11783.48,
+  "telemetry": {
+    "total_subagent_calls": 6,
+    "csg_plan": {
+      "part_family": "u_clevis_brackets",
+      "coordinate_datum": "Bounding-box center at global origin (0, 0, 0); primary extrusion/revolve axis along +Z; right-handed millimeter (mm) coordinate system",
+      "primary_stock": "3D base stock matching 2D silhouette aspect W/H=0.91 and fill ratio=0.60",
+      "additive_features": [
+        "Orthogonal structural wall/legs forming bracket profile"
+      ],
+      "subtractive_features": [
+        "Interior channel/cavity boolean cut (`outer.cut(inner)`)",
+        "Through mounting/pin holes (`fc.cut_through_hole`)"
+      ],
+      "patterns": [],
+      "finishing_ops": [
+        "Preserve crisp analytical B-Rep edges (no unrequested fillets)"
+      ],
+      "engineering_standards_applied": []
+    },
+    "traces": [
+      {
+        "agent_name": "MetrologyAndStandardsSubAgent",
+        "role": "2D CV Metrology & Engineering Standards KB",
+        "status": "success",
+        "duration_ms": 0.08,
+        "summary": "Extracted 0 standard note(s); modality=shaded_cad_render",
+        "metrics": {
+          "notes": 0
+        }
+      },
+      {
+        "agent_name": "TopologyPlannerSubAgent",
+        "role": "CSG Feature Tree & Datum Architect",
+        "status": "success",
+        "duration_ms": 0.37,
+        "summary": "Family=u_clevis_brackets | Top RAG=u_channel_bracket | +1 additive, -2 subtractive, 0 pattern(s)",
+        "metrics": {
+          "part_family": "u_clevis_brackets",
+          "top_rag_template": "u_channel_bracket",
+          "num_additive": 1,
+          "num_subtractive": 2,
+          "num_patterns": 0,
+          "num_finishing": 1
+        }
+      },
+      {
+        "agent_name": "ParametricSynthesisSubAgent",
+        "role": "Multi-Candidate Parametric Code Synthesis",
+        "status": "success",
+        "duration_ms": 0.51,
+        "summary": "Synthesized 3 candidate program(s) (['parametric_compiler:u_channel_bracket', 'parametric_compiler:l_bracket_reinforced', 'parametric_compiler:rectangular_mounting_plate'])",
+        "metrics": {
+          "n_candidates": 3
+        }
+      },
+      {
+        "agent_name": "BRepVerificationAndRepairSubAgent",
+        "role": "OpenCascade Sandbox & Executable CADTests Critic",
+        "status": "success",
+        "duration_ms": 86.94,
+        "summary": "Winner parametric_compiler:u_channel_bracket: CADTests=100% (5/5), faces=13, holes=2",
+        "metrics": {
+          "pass_rate": 1.0,
+          "num_faces": 13
+        }
+      },
+      {
+        "agent_name": "CADFitOptimizationSubAgent",
+        "role": "Derivative-Free Continuous Parameter Optimizer",
+        "status": "success",
+        "duration_ms": 0.0,
+        "summary": "Optimized score 0.946 -> 0.974",
+        "metrics": {}
+      },
+      {
+        "agent_name": "PoseCanonicalizerAndJudgeSubAgent",
+        "role": "Origin/Scale Canonicalizer & 24-Octahedral ICP Judge",
+        "status": "success",
+        "duration_ms": 165.02,
+        "summary": "Canonicalized to center; ICP-24 IoU=91.0%, Hackathon Score=93.7",
+        "metrics": {
+          "hackathon_score": 93.67751433576824
+        }
+      }
+    ]
+  },
+  "csg_feature_plan": {
+    "part_family": "u_clevis_brackets",
+    "coordinate_datum": "Bounding-box center at global origin (0, 0, 0); primary extrusion/revolve axis along +Z; right-handed millimeter (mm) coordinate system",
+    "primary_stock": "3D base stock matching 2D silhouette aspect W/H=0.91 and fill ratio=0.60",
+    "additive_features": [
+      "Orthogonal structural wall/legs forming bracket profile"
+    ],
+    "subtractive_features": [
+      "Interior channel/cavity boolean cut (`outer.cut(inner)`)",
+      "Through mounting/pin holes (`fc.cut_through_hole`)"
+    ],
+    "patterns": [],
+    "finishing_ops": [
+      "Preserve crisp analytical B-Rep edges (no unrequested fillets)"
+    ],
+    "engineering_standards_applied": []
+  },
+  "brep_audit": {
+    "is_valid_brep": true,
+    "is_watertight": true,
+    "num_solids": 1,
+    "num_shells": 1,
+    "num_faces": 13,
+    "num_edges": 33,
+    "num_vertices": 22,
+    "euler_characteristic": 2,
+    "volume": 66141.27816017033,
+    "surface_area": 19600.061369950483,
+    "center_of_mass": [
+      -4.0152301301854844e-15,
+      -6.57921404471614e-16,
+      -9.070484906655045
+    ],
+    "bbox_min": [
+      -40.002175825994286,
+      -22.00000010000003,
+      -28.08073829274807
+    ],
+    "bbox_max": [
+      40.00217582599429,
+      22.00000010000003,
+      28.080738292748066
+    ],
+    "bbox_size": [
+      80.00435165198857,
+      44.00000020000006,
+      56.16147658549613
+    ],
+    "aspect_ratios_sorted": [
+      1.0,
+      0.7019802726455842,
+      0.5499700865197426
+    ],
+    "face_type_counts": {
+      "PLANE": 10,
+      "CYLINDER": 3
+    },
+    "edge_type_counts": {
+      "LINE": 27,
+      "CIRCLE": 6
+    },
+    "cylindrical_holes": [
+      {
+        "hole_id": "Hole_0",
+        "diameter": 14.0,
+        "radius": 7.0,
+        "axis": [
+          0.9999999999989999,
+          0.0,
+          0.0
+        ],
+        "center": [
+          -35.4600000009292,
+          0.0,
+          12.00073819274804
+        ],
+        "area": 798.7185162486701,
+        "face_ids": [
+          "Face_5",
+          "Face_12"
+        ]
+      },
+      {
+        "hole_id": "Hole_1",
+        "diameter": 9.5,
+        "radius": 4.75,
+        "axis": [
+          0.0,
+          0.0,
+          0.9999999999989999
+        ],
+        "center": [
+          0.0,
+          0.0,
+          -23.53926180820497
+        ],
+        "area": 270.99378229865505,
+        "face_ids": [
+          "Face_11"
+        ]
+      }
+    ],
+    "cylindrical_bosses": [],
+    "faces": [
+      {
+        "face_id": "Face_0",
+        "index": 0,
+        "geom_type": "PLANE",
+        "area": 2317.1019599741003,
+        "center": [
+          -40.0,
+          2.079201683298242e-16,
+          -0.7964889091320373
+        ],
+        "normal": [
+          -1.0,
+          -0.0,
+          0.0
+        ],
+        "bbox_min": [
+          -40.000000100000015,
+          -22.000000100000015,
+          -28.079261907251976
+        ],
+        "bbox_max": [
+          -39.999999899999985,
+          22.000000100000015,
+          28.080738292748052
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_1",
+        "index": 1,
+        "geom_type": "PLANE",
+        "area": 1581.3727999999996,
+        "center": [
+          8.881784197001252e-16,
+          -22.0,
+          -8.357745959755404
+        ],
+        "normal": [
+          -0.0,
+          -1.0,
+          -0.0
+        ],
+        "bbox_min": [
+          -40.00000010000001,
+          -22.00000010000001,
+          -28.07926190725197
+        ],
+        "bbox_max": [
+          40.00000010000001,
+          -21.99999989999999,
+          28.080738292748045
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_2",
+        "index": 2,
+        "geom_type": "PLANE",
+        "area": 399.5199999999999,
+        "center": [
+          -35.46,
+          1.9563401314980736e-16,
+          28.08073819274804
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "bbox_min": [
+          -40.0000001,
+          -22.000000100000005,
+          28.08073809274803
+        ],
+        "bbox_max": [
+          -30.919999899999997,
+          22.000000100000005,
+          28.08073829274804
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_3",
+        "index": 3,
+        "geom_type": "PLANE",
+        "area": 3449.11781575338,
+        "center": [
+          -6.661338147750939e-16,
+          -1.8730662761712923e-16,
+          -28.07926180725196
+        ],
+        "normal": [
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "bbox_min": [
+          -40.000000100000015,
+          -22.000000100000012,
+          -28.079261907251972
+        ],
+        "bbox_max": [
+          40.000000100000015,
+          22.000000100000012,
+          -28.079261707251934
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_4",
+        "index": 4,
+        "geom_type": "PLANE",
+        "area": 1581.3727999999996,
+        "center": [
+          8.881784197001252e-16,
+          22.0,
+          -8.357745959755404
+        ],
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "bbox_min": [
+          -40.00000010000001,
+          21.99999989999999,
+          -28.07926190725197
+        ],
+        "bbox_max": [
+          40.00000010000001,
+          22.00000010000001,
+          28.080738292748045
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_5",
+        "index": 5,
+        "geom_type": "CYLINDER",
+        "area": 399.3592581243338,
+        "center": [
+          -35.460000000000036,
+          3.7771370454997986e-17,
+          12.000738192748038
+        ],
+        "normal": [
+          -0.0,
+          1.2246467991473532e-16,
+          1.0
+        ],
+        "bbox_min": [
+          -40.002175825994286,
+          -7.000000100000003,
+          4.998562366753751
+        ],
+        "bbox_max": [
+          -30.917824174005727,
+          7.000000100000005,
+          19.002914018742327
+        ],
+        "cylinder_radius": 7.0,
+        "cylinder_axis": [
+          0.9999999999989999,
+          0.0,
+          0.0
+        ],
+        "cylinder_center": [
+          -35.4600000009292,
+          0.0,
+          12.00073819274804
+        ],
+        "is_internal_hole": true
+      },
+      {
+        "face_id": "Face_6",
+        "index": 6,
+        "geom_type": "PLANE",
+        "area": 2317.1019599741003,
+        "center": [
+          40.0,
+          2.079201683298242e-16,
+          -0.7964889091320373
+        ],
+        "normal": [
+          1.0,
+          0.0,
+          -0.0
+        ],
+        "bbox_min": [
+          39.999999899999985,
+          -22.000000100000015,
+          -28.079261907251976
+        ],
+        "bbox_max": [
+          40.000000100000015,
+          22.000000100000015,
+          28.080738292748052
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_7",
+        "index": 7,
+        "geom_type": "PLANE",
+        "area": 399.5199999999999,
+        "center": [
+          35.46000000000001,
+          1.9563401314980736e-16,
+          28.08073819274804
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "bbox_min": [
+          30.919999899999993,
+          -22.00000010000001,
+          28.080738092748028
+        ],
+        "bbox_max": [
+          40.00000010000001,
+          22.00000010000001,
+          28.080738292748045
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_8",
+        "index": 8,
+        "geom_type": "PLANE",
+        "area": 1917.5819599741,
+        "center": [
+          30.92,
+          1.5651569010902956e-16,
+          3.9418705549816067
+        ],
+        "normal": [
+          -1.0,
+          -0.0,
+          0.0
+        ],
+        "bbox_min": [
+          30.91999989999993,
+          -22.00000010000003,
+          -18.99926190725199
+        ],
+        "bbox_max": [
+          30.92000010000003,
+          22.00000010000003,
+          28.080738292748066
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_9",
+        "index": 9,
+        "geom_type": "PLANE",
+        "area": 2650.0778157533805,
+        "center": [
+          4.440892098500626e-16,
+          -1.4376397075251415e-15,
+          -18.999261807251962
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "bbox_min": [
+          -30.92000010000001,
+          -22.00000010000001,
+          -18.99926190725197
+        ],
+        "bbox_max": [
+          30.92000010000001,
+          22.00000010000001,
+          -18.999261707251954
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_10",
+        "index": 10,
+        "geom_type": "PLANE",
+        "area": 1917.5819599741,
+        "center": [
+          -30.92,
+          1.5651569010902956e-16,
+          3.9418705549816067
+        ],
+        "normal": [
+          1.0,
+          0.0,
+          -0.0
+        ],
+        "bbox_min": [
+          -30.92000010000003,
+          -22.000000100000015,
+          -18.999261907251977
+        ],
+        "bbox_max": [
+          -30.919999899999986,
+          22.000000100000015,
+          28.080738292748052
+        ],
+        "cylinder_radius": null,
+        "cylinder_axis": null,
+        "cylinder_center": null,
+        "is_internal_hole": null
+      },
+      {
+        "face_id": "Face_11",
+        "index": 11,
+        "geom_type": "CYLINDER",
+        "area": 270.99378229865505,
+        "center": [
+          0.0,
+          -8.679028925743234e-17,
+          -23.539261807251933
+        ],
+        "normal": [
+          1.0,
+          -1.2246467991473532e-16,
+          -0.0
+        ],
+        "bbox_min": [
+          -4.751476485496124,
+          -4.750000100000002,
+          -28.08073829274807
+        ],
+        "bbox_max": [
+          4.751476485496124,
+          4.750000100000001,
+          -18.99778532175584
+        ],
+        "cylinder_radius": 4.75,
+        "cylinder_axis": [
+          0.0,
+          0.0,
+          0.9999999999989999
+        ],
+        "cylinder_center": [
+          0.0,
+          0.0,
+          -23.53926180820497
+        ],
+        "is_internal_hole": true
+      },
+      {
+        "face_id": "Face_12",
+        "index": 12,
+        "geom_type": "CYLINDER",
+        "area": 399.3592581243363,
+        "center": [
+          35.460000000000036,
+          3.7771370454997986e-17,
+          12.000738192748038
+        ],
+        "normal": [
+          -0.0,
+          1.2246467991473532e-16,
+          1.0
+        ],
+        "bbox_min": [
+          30.91782417400567,
+          -7.000000100000004,
+          4.99856236675375
+        ],
+        "bbox_max": [
+          40.00217582599429,
+          7.000000100000006,
+          19.002914018742327
+        ],
+        "cylinder_radius": 7.0,
+        "cylinder_axis": [
+          0.9999999999989999,
+          0.0,
+          0.0
+        ],
+        "cylinder_center": [
+          35.459999998929106,
+          0.0,
+          12.00073819274804
+        ],
+        "is_internal_hole": true
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "Edge_0",
+        "index": 0,
+        "geom_type": "LINE",
+        "length": 56.16,
+        "midpoint": [
+          -39.99999999999999,
+          -22.0,
+          0.0007381927480398787
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_1",
+        "index": 1,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          -40.0,
+          1.7763568394002505e-15,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_2",
+        "index": 2,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          -40.0,
+          1.7763568394002505e-15,
+          -28.079261807251957
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_3",
+        "index": 3,
+        "geom_type": "LINE",
+        "length": 56.16,
+        "midpoint": [
+          -39.99999999999999,
+          22.0,
+          0.0007381927480398787
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_4",
+        "index": 4,
+        "geom_type": "CIRCLE",
+        "length": 43.982297150257104,
+        "midpoint": [
+          -40.000000000000014,
+          -1.9032394707859833e-16,
+          12.000738192748077
+        ],
+        "radius": 7.0
+      },
+      {
+        "edge_id": "Edge_5",
+        "index": 5,
+        "geom_type": "LINE",
+        "length": 56.16,
+        "midpoint": [
+          39.99999999999999,
+          -22.0,
+          0.0007381927480398787
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_6",
+        "index": 6,
+        "geom_type": "LINE",
+        "length": 9.079999999999998,
+        "midpoint": [
+          35.46000000000001,
+          -22.0,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_7",
+        "index": 7,
+        "geom_type": "LINE",
+        "length": 47.08,
+        "midpoint": [
+          30.92,
+          -22.0,
+          4.540738192748037
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_8",
+        "index": 8,
+        "geom_type": "LINE",
+        "length": 61.839999999999996,
+        "midpoint": [
+          -7.105427357601002e-15,
+          -22.0,
+          -18.999261807251962
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_9",
+        "index": 9,
+        "geom_type": "LINE",
+        "length": 47.08,
+        "midpoint": [
+          -30.92,
+          -22.0,
+          4.540738192748037
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_10",
+        "index": 10,
+        "geom_type": "LINE",
+        "length": 9.079999999999998,
+        "midpoint": [
+          -35.46,
+          -22.0,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_11",
+        "index": 11,
+        "geom_type": "LINE",
+        "length": 80.0,
+        "midpoint": [
+          1.7763568394002505e-15,
+          -22.0,
+          -28.07926180725196
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_12",
+        "index": 12,
+        "geom_type": "LINE",
+        "length": 9.079999999999998,
+        "midpoint": [
+          -35.46,
+          22.0,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_13",
+        "index": 13,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          -30.92,
+          1.7763568394002505e-15,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_14",
+        "index": 14,
+        "geom_type": "LINE",
+        "length": 80.0,
+        "midpoint": [
+          1.7763568394002505e-15,
+          22.0,
+          -28.07926180725196
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_15",
+        "index": 15,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          40.0,
+          1.7763568394002505e-15,
+          -28.079261807251957
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_16",
+        "index": 16,
+        "geom_type": "CIRCLE",
+        "length": 29.845130209103033,
+        "midpoint": [
+          2.271866905127689e-14,
+          1.8698493046318427e-16,
+          -28.07926180725195
+        ],
+        "radius": 4.75
+      },
+      {
+        "edge_id": "Edge_17",
+        "index": 17,
+        "geom_type": "LINE",
+        "length": 56.16,
+        "midpoint": [
+          39.99999999999999,
+          22.0,
+          0.0007381927480398787
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_18",
+        "index": 18,
+        "geom_type": "LINE",
+        "length": 9.079999999999998,
+        "midpoint": [
+          35.46000000000001,
+          22.0,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_19",
+        "index": 19,
+        "geom_type": "LINE",
+        "length": 47.08,
+        "midpoint": [
+          30.92,
+          22.0,
+          4.540738192748037
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_20",
+        "index": 20,
+        "geom_type": "LINE",
+        "length": 61.839999999999996,
+        "midpoint": [
+          -7.105427357601002e-15,
+          22.0,
+          -18.999261807251962
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_21",
+        "index": 21,
+        "geom_type": "LINE",
+        "length": 47.08,
+        "midpoint": [
+          -30.92,
+          22.0,
+          4.540738192748037
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_22",
+        "index": 22,
+        "geom_type": "CIRCLE",
+        "length": 43.982297150257104,
+        "midpoint": [
+          -30.920000000000027,
+          -1.9032394707859833e-16,
+          12.000738192748077
+        ],
+        "radius": 7.0
+      },
+      {
+        "edge_id": "Edge_23",
+        "index": 23,
+        "geom_type": "LINE",
+        "length": 9.079999999999984,
+        "midpoint": [
+          -35.460000000000036,
+          1.7145055188062942e-15,
+          19.000738192748038
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_24",
+        "index": 24,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          40.0,
+          1.7763568394002505e-15,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_25",
+        "index": 25,
+        "geom_type": "CIRCLE",
+        "length": 43.982297150257104,
+        "midpoint": [
+          40.000000000000014,
+          -1.9032394707859833e-16,
+          12.000738192748077
+        ],
+        "radius": 7.0
+      },
+      {
+        "edge_id": "Edge_26",
+        "index": 26,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          30.92,
+          1.7763568394002505e-15,
+          28.080738192748036
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_27",
+        "index": 27,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          30.92,
+          1.7763568394002505e-15,
+          -18.999261807251962
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_28",
+        "index": 28,
+        "geom_type": "CIRCLE",
+        "length": 43.982297150257104,
+        "midpoint": [
+          30.919999999999963,
+          -1.9032394707859833e-16,
+          12.000738192748077
+        ],
+        "radius": 7.0
+      },
+      {
+        "edge_id": "Edge_29",
+        "index": 29,
+        "geom_type": "LINE",
+        "length": 44.0,
+        "midpoint": [
+          -30.92,
+          1.7763568394002505e-15,
+          -18.999261807251962
+        ],
+        "radius": null
+      },
+      {
+        "edge_id": "Edge_30",
+        "index": 30,
+        "geom_type": "CIRCLE",
+        "length": 29.845130209103033,
+        "midpoint": [
+          2.271866905127689e-14,
+          1.8698493046318427e-16,
+          -18.999261807251962
+        ],
+        "radius": 4.75
+      },
+      {
+        "edge_id": "Edge_31",
+        "index": 31,
+        "geom_type": "LINE",
+        "length": 9.079999999999984,
+        "midpoint": [
+          4.75,
+          -1.1634144591899855e-15,
+          -23.539261807251933
+        ],
+        "radius": null
+      }
+    ],
+    "symmetry_xyz": [
+      true,
+      true,
+      false
+    ]
+  },
+  "cylindrical_holes_detailed": [
+    {
+      "hole_id": "Hole_0",
+      "diameter_mm": 14.0,
+      "radius_mm": 7.0,
+      "depth_mm": 80.0,
+      "axis": [
+        0.9999999999989999,
+        0.0,
+        0.0
+      ],
+      "center": [
+        -35.4600000009292,
+        0.0,
+        12.00073819274804
+      ],
+      "status": "Through",
+      "area_mm2": 798.719,
+      "face_ids": [
+        "Face_5",
+        "Face_12"
+      ]
+    },
+    {
+      "hole_id": "Hole_1",
+      "diameter_mm": 9.5,
+      "radius_mm": 4.75,
+      "depth_mm": 9.08,
+      "axis": [
+        0.0,
+        0.0,
+        0.9999999999989999
+      ],
+      "center": [
+        0.0,
+        0.0,
+        -23.53926180820497
+      ],
+      "status": "Blind",
+      "area_mm2": 270.994,
+      "face_ids": [
+        "Face_11"
+      ]
+    }
+  ],
+  "cad_tests": {
+    "passed_all": true,
+    "pass_rate": 1.0,
+    "num_passed": 5,
+    "num_total": 5,
+    "tests": [
+      {
+        "name": "valid_brep_topology",
+        "passed": true,
+        "expected": "True (BRepCheck_Analyzer valid)",
+        "actual": "True",
+        "severity": "critical"
+      },
+      {
+        "name": "positive_solid_volume",
+        "passed": true,
+        "expected": "volume >= 0.001",
+        "actual": "volume=66141.278, watertight=True",
+        "severity": "critical"
+      },
+      {
+        "name": "connected_solid_count",
+        "passed": true,
+        "expected": "1 connected solid(s)",
+        "actual": "1 solid(s)",
+        "severity": "critical"
+      },
+      {
+        "name": "min_cylindrical_hole_count",
+        "passed": true,
+        "expected": ">= 1 cylindrical hole(s)",
+        "actual": "2 cylindrical hole(s)",
+        "severity": "error"
+      },
+      {
+        "name": "has_cylindrical_surfaces",
+        "passed": true,
+        "expected": ">= 1 CYLINDER face",
+        "actual": "3 CYLINDER face(s)",
+        "severity": "error"
+      }
+    ]
+  },
+  "parameter_optimization": {
+    "success": true,
+    "initial_score": 0.9464553973832912,
+    "optimized_score": 0.9740113838189518,
+    "num_evaluations": 16,
+    "elapsed_ms": 1806.274071000189,
+    "initial_params": {
+      "outer_span_x": 80.0,
+      "width_y": 44.0,
+      "height_z": 60.0,
+      "wall_thickness": 10.0,
+      "pin_hole_d": 14.0,
+      "pin_hole_z_offset": 12.0,
+      "base_hole_d": 10.0
+    },
+    "optimized_params": {
+      "outer_span_x": 80.0,
+      "width_y": 44.0,
+      "height_z": 56.16,
+      "wall_thickness": 9.08,
+      "pin_hole_d": 14.0,
+      "pin_hole_z_offset": 12.0,
+      "base_hole_d": 9.5
+    }
+  },
+  "hidden_target_similarity": {
+    "raw": {
+      "regime": "raw",
+      "volumetric_iou": 0.7448199333919509,
+      "chamfer_l2_x1000": 0.6602199270621192,
+      "chamfer_l1": 0.016908508745980953,
+      "hausdorff": 0.04036721057408098,
+      "fscore_1pct": 0.11932201512199796,
+      "fscore_2pct": 0.6932261526909875,
+      "normal_consistency": 0.913034918445889,
+      "gms_score": 77.79812967139242
+    },
+    "normalized": {
+      "regime": "normalized",
+      "volumetric_iou": 0.9059633762261533,
+      "chamfer_l2_x1000": 0.2985128338559318,
+      "chamfer_l1": 0.01123301874133936,
+      "hausdorff": 0.03630278829042002,
+      "fscore_1pct": 0.4393645439036672,
+      "fscore_2pct": 0.9538564220669632,
+      "normal_consistency": 0.9505428843372816,
+      "gms_score": 93.59391132570603
+    },
+    "icp_24": {
+      "regime": "icp_24",
+      "volumetric_iou": 0.9101605126123578,
+      "chamfer_l2_x1000": 0.28883609553075573,
+      "chamfer_l1": 0.011007415330483175,
+      "hausdorff": 0.036563696822844056,
+      "fscore_1pct": 0.4650170420987006,
+      "fscore_2pct": 0.9545267440373425,
+      "normal_consistency": 0.9426297270009589,
+      "gms_score": 93.7332496758097
+    },
+    "volume_ratio": 0.837912926599456,
+    "bbox_scale_ratio": 0.9523809523809523,
+    "overall_hackathon_score": 93.67751433576824,
+    "pose_warning": "Origin or scale offset detected! Normalized IoU is 90.6%, but raw world-coord IoU is 74.5% (scale_ratio=0.95)."
+  },
+  "code": "import cadquery as cq\n\nPARAMS = {\n    \"outer_span_x\": 80.0,\n    \"width_y\": 44.0,\n    \"height_z\": 60.0,\n    \"wall_thickness\": 10.0,\n    \"pin_hole_d\": 14.0,\n    \"pin_hole_z_offset\": 12.0,\n    \"base_hole_d\": 10.0\n}\n\ndef build(p=PARAMS):\n    L = p[\"outer_span_x\"]\n    W = p[\"width_y\"]\n    H = p[\"height_z\"]\n    T = p[\"wall_thickness\"]\n\n    outer = fc.box(L, W, H, center=(0, 0, 0))\n    inner_cut = fc.box(L - 2.0 * T, W + 2.0, H - T + 1.0, center=(0, 0, (T + 1.0) / 2.0))\n    part = outer.cut(inner_cut)\n\n    if p.get(\"pin_hole_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(\n            part,\n            diameter=p[\"pin_hole_d\"],\n            center=(0.0, 0.0, p[\"pin_hole_z_offset\"]),\n            axis=(1.0, 0.0, 0.0),\n        )\n    if p.get(\"base_hole_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(\n            part,\n            diameter=p[\"base_hole_d\"],\n            center=(0.0, 0.0, 0.0),\n            axis=(0.0, 0.0, 1.0),\n        )\n    return part\n\nresult = build(PARAMS)\n"
+}

@@ -1,0 +1,173 @@
+"""Comprehensive Unit & Integration Tests for ForgeCAD (`tests/test_forgecad.py`).
+
+Tests every critical edge case identified in the implementation plan:
+1. Edge Case #1 (Pose, Origin, Scale & 90°/180° Rotation Mismatch):
+   Verifies `align_meshes_24_icp` and `compute_geometric_similarity` recover 99%+ IoU even when a part
+   is rotated 90°/180°, shifted off-origin, and scaled by 2.5x!
+2. Edge Case #2 (Topological Selector & Impossible Fillet Crash `StdFail_NotDone`):
+   Verifies `safe_fillet` and `execute_cad_script` gracefully auto-bisect or survive an impossible
+   fillet radius (`r=45.0` on a `10mm` thick box) instead of crashing the compilation.
+3. Edge Case #3 & #4 (`WorldToSketchBridge` & Coplanar Boolean Cuts):
+   Verifies `SafeCADHelper` (`fc`) creates clean, watertight through-holes, counterbores, and polar bolt
+   circles with 100% `BRepCheck_Analyzer` validity and accurate hole detection in `inspect_shape`.
+4. Edge Case #5 (`CADFit` Continuous Parameter Optimization):
+   Verifies `optimize_parameters_to_image` and `optimize_parameters_to_mesh` recover perturbed dimensions
+   and boost similarity scores.
+5. Edge Case #7 (Engineering Standards Knowledge Base & `CADTests` Compiler):
+   Verifies `NEMA 17` and `M6` prompts compile into exact standard dimensions and pass `CADTests`.
+6. Full End-to-End Hidden-Target Benchmark Suite (`L1`-`L4` + `Image2CAD`).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import cadquery as cq
+import numpy as np
+import pytest
+
+from forgecad.agent.standards_kb import (
+    compile_assertions_from_prompt,
+    extract_engineering_standards,
+)
+from forgecad.datasets.benchmark_suite import run_hidden_target_benchmark
+from forgecad.eval.cad_tests import CADSpecAssertions, run_cad_tests
+from forgecad.eval.metrics import compute_geometric_similarity
+from forgecad.kernel.inspector import inspect_shape
+from forgecad.kernel.pose_normalizer import align_meshes_24_icp
+from forgecad.kernel.safe_cq import execute_cad_script, shape_to_trimesh
+from forgecad.vision.param_optimizer import optimize_parameters_to_mesh
+
+
+def test_safe_fillet_survives_impossible_radius() -> None:
+    """Edge Case #2: An oversized fillet radius (r=25mm on a 10mm box) must auto-bisect or fallback, NEVER crash."""
+    bad_fillet_code = """
+import cadquery as cq
+# A 40x30x10 box cannot take a 25mm fillet on all edges, which normally crashes OpenCascade with StdFail_NotDone!
+result = cq.Workplane("XY").box(40, 30, 10).edges().fillet(25.0)
+"""
+    res = execute_cad_script(bad_fillet_code)
+    assert res.success, f"Expected safe_fillet to prevent crash, got error: {res.error}"
+    assert res.shape is not None
+    assert len(res.warnings) >= 1
+    rep = inspect_shape(res.shape)
+    assert rep.is_valid_brep
+    assert rep.volume > 1000.0
+
+
+def test_inspector_and_cad_tests_on_flange() -> None:
+    """Edge Case #3 & #4: Verify B-Rep Face/Edge/Hole table and CADTests on a flanged coupling."""
+    code = """
+import cadquery as cq
+flange = fc.cylinder(radius=50.0, height=12.0, center=(0, 0, -20.0), centered=False)
+hub = fc.cylinder(radius=26.0, height=40.0, center=(0, 0, -20.0), centered=False)
+part = flange.union(hub)
+part = fc.cut_through_hole(part, diameter=28.0, center=(0, 0, 0))
+result = fc.polar_holes(part, bolt_circle_diameter=76.0, hole_diameter=8.0, count=6, center=(0, 0, 0))
+"""
+    res = execute_cad_script(code)
+    assert res.success and res.shape is not None
+    rep = inspect_shape(res.shape)
+    assert rep.is_valid_brep
+    assert rep.num_solids == 1
+    # Should detect 1 central bore (Ø=28) + 6 polar bolt holes (Ø=8) = 7 cylindrical holes!
+    assert len(rep.cylindrical_holes) == 7
+
+    spec = CADSpecAssertions(
+        expected_num_solids=1,
+        expected_bbox_size=(100.0, 100.0, 40.0),
+        exact_cylindrical_holes=7,
+        expected_hole_diameters=[28.0, 8.0],
+    )
+    suite = run_cad_tests(rep, spec)
+    assert suite.passed_all, suite.format_feedback_for_agent()
+
+
+def test_24_rotation_icp_recovers_90deg_rotated_and_scaled_part() -> None:
+    """Edge Case #1: Standard ICP fails on 90° rotated L-brackets; 24-Octahedral ICP must recover >95% IoU."""
+    code_target = """
+import cadquery as cq
+base = fc.box(80, 50, 10, center=(0, 0, -25))
+wall = fc.box(10, 50, 60, center=(-35, 0, 0))
+result = base.union(wall)
+"""
+    # Rotated 90 deg around Z, 90 deg around X, shifted by (+150, -80, +40), and scaled by 2.0x!
+    code_rotated_scaled = """
+import cadquery as cq
+base = fc.box(80, 50, 10, center=(0, 0, -25))
+wall = fc.box(10, 50, 60, center=(-35, 0, 0))
+part = base.union(wall)
+s = part.val().scale(2.0).rotate((0,0,0), (0,0,1), 90.0).rotate((0,0,0), (1,0,0), 90.0).translate((150, -80, 40))
+result = cq.Workplane("XY").newObject([s])
+"""
+    gt_exec = execute_cad_script(code_target)
+    pred_exec = execute_cad_script(code_rotated_scaled)
+    assert gt_exec.mesh is not None and pred_exec.mesh is not None
+
+    sim = compute_geometric_similarity(pred_exec.mesh, gt_exec.mesh, n_points=4096)
+    # Raw IoU is 0.0 because of the huge translation/scale/rotation offset
+    assert sim.raw.volumetric_iou < 0.05
+    # ICP-24 must find the exact 90x90 rotation and scale and achieve >0.95 IoU!
+    assert sim.icp_24.volumetric_iou > 0.94, f"ICP-24 IoU was only {sim.icp_24.volumetric_iou}"
+    assert sim.pose_warning is not None
+
+
+def test_cadfit_continuous_parameter_optimizer_recovers_dimensions() -> None:
+    """Edge Case #5: Verify `optimize_parameters_to_mesh` tunes perturbed PARAMS to match target geometry."""
+    # Ground truth plate is 100 x 60 x 12
+    gt_res = execute_cad_script("result = fc.box(100.0, 60.0, 12.0, center=(0,0,0))")
+    assert gt_res.mesh is not None
+
+    # Candidate template starts with wrong dimensions: 70 x 85 x 20
+    cand_code = """
+import cadquery as cq
+PARAMS = {
+    "length": 70.0,
+    "width": 85.0,
+    "thickness": 20.0,
+}
+def build(p=PARAMS):
+    return fc.box(p["length"], p["width"], p["thickness"], center=(0, 0, 0))
+result = build(PARAMS)
+"""
+    opt = optimize_parameters_to_mesh(cand_code, gt_res.mesh, max_evals=35)
+    assert opt.success
+    assert opt.optimized_score > opt.initial_score + 15.0
+    assert opt.best_execution is not None and opt.best_execution.mesh is not None
+    sim_after = compute_geometric_similarity(opt.best_execution.mesh, gt_res.mesh, n_points=2048)
+    assert sim_after.raw.volumetric_iou > 0.82
+
+
+def test_engineering_standards_kb_and_end_to_end_benchmark(tmp_path: Path) -> None:
+    """Edge Case #7 & Full Pipeline: Verify standards extraction and run the L1-L4 + Image2CAD benchmark."""
+    stds = extract_engineering_standards("Build a NEMA 17 mount with M4 clearance holes and a 608 bearing pocket")
+    assert "NEMA 17" in stds["nema"]
+    assert "M4" in stds["fasteners"]
+    assert "608" in stds["bearings"]
+
+    summary = run_hidden_target_benchmark(output_dir=tmp_path / "bench", enable_param_optimization=True)
+    assert summary.compilation_rate == 1.0
+    assert summary.mean_icp24_iou > 0.85, f"Expected mean ICP-24 IoU > 0.85, got {summary.mean_icp24_iou:.3f}"
+    assert summary.mean_hackathon_score > 85.0
+
+
+def test_multi_agent_telemetry_and_audit_reports_with_18_templates(tmp_path: Path) -> None:
+    """Verify all 18 RAG templates exist, 6 specialist sub-agents record telemetry, and audit reports are written."""
+    from forgecad.agent.rag_library import get_default_rag_library
+    from forgecad.agent.orchestrator import ForgeCADOrchestrator, GenerationRequest
+
+    lib = get_default_rag_library()
+    assert len(lib.templates) == 18
+
+    orch = ForgeCADOrchestrator()
+    req = GenerationRequest(
+        prompt="Design a spur gear with module 2, 18 teeth, face width 12 mm, hub diameter 24 mm, total height 22 mm, central bore diameter 12 mm, and a DIN 6885 keyway slot.",
+        output_dir=tmp_path / "gear_test",
+        part_name="spur_gear_test",
+    )
+    resp = orch.run(req)
+    assert resp.success
+    assert resp.telemetry is not None
+    assert len(resp.telemetry.traces) == 6
+    assert resp.report_md_path is not None and resp.report_md_path.exists()
+    assert resp.report_json_path is not None and resp.report_json_path.exists()

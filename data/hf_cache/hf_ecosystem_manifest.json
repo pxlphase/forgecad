@@ -1,0 +1,128 @@
+{
+  "datasets": [
+    {
+      "repo_id": "AICAD/Text2CAD-Bench",
+      "paper": "Text2CAD-Bench (May 2026, arXiv:2605.18430)",
+      "size_est": "~45 MB",
+      "purpose": "600 human-curated parametric CAD models across L1-L4 difficulty with dual-style prompts (beginner geometric + expert procedural). Ideal for RAG indexing & local evaluation.",
+      "reachable": true,
+      "file_count": 3,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "release.csv"
+      ]
+    },
+    {
+      "repo_id": "kulibinai/cadevolve",
+      "paper": "CADEvolve (Feb 2026, arXiv:2602.16317)",
+      "size_est": "~120 MB (G-tier generators) / ~15 GB (full renders)",
+      "purpose": "7,945 evolved parametric CadQuery generators (CADEvolve-G) covering revolve, sweep, loft, fillets, and hole patterns.",
+      "reachable": true,
+      "file_count": 3,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "cadevolve.tar"
+      ]
+    },
+    {
+      "repo_id": "kulibinai/cadena-bench",
+      "paper": "CADENA (Aug 2026, arXiv:2608.00799)",
+      "size_est": "~250 MB",
+      "purpose": "3,396 real mechanical parts across 6 industrial part families for testing reverse engineering.",
+      "reachable": true,
+      "file_count": 29,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "data/train-00000-of-00027.parquet",
+        "data/train-00001-of-00027.parquet",
+        "data/train-00002-of-00027.parquet",
+        "data/train-00003-of-00027.parquet",
+        "data/train-00004-of-00027.parquet",
+        "data/train-00005-of-00027.parquet",
+        "data/train-00006-of-00027.parquet",
+        "data/train-00007-of-00027.parquet"
+      ]
+    }
+  ],
+  "rtx4060_models": [
+    {
+      "repo_id": "maksimko123/cadrille-rl",
+      "backbone": "Qwen2-VL-2B (~4.2 GB VRAM in BF16)",
+      "modalities": "Point Cloud + Multi-view Image + Text -> CadQuery",
+      "paper": "cadrille: Multi-modal CAD Reconstruction with Online RL (arXiv:2505.22914)",
+      "reachable": true,
+      "file_count": 5,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "config.json",
+        "generation_config.json",
+        "model.safetensors"
+      ]
+    },
+    {
+      "repo_id": "kulibinai/cadevolve-rl1",
+      "backbone": "Qwen2-VL-2B (~4.2 GB VRAM in BF16)",
+      "modalities": "Multi-view Image -> Full-operator CadQuery",
+      "paper": "CADEvolve: Creating Realistic CAD via Program Evolution (arXiv:2602.16317)",
+      "reachable": true,
+      "file_count": 21,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "added_tokens.json",
+        "chat_template.jinja",
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model.safetensors",
+        "optimizer.pt",
+        "preprocessor_config.json"
+      ]
+    },
+    {
+      "repo_id": "kulibinai/cadreasoner",
+      "backbone": "Qwen2-VL-2B (~4.2 GB VRAM in BF16)",
+      "modalities": "Target Render + Current Prediction Render -> Refined CadQuery",
+      "paper": "CADReasoner: Iterative Program Editing for CAD Reverse Engineering (CVPR 2026)",
+      "reachable": true,
+      "file_count": 14,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "added_tokens.json",
+        "chat_template.jinja",
+        "config.json",
+        "generation_config.json",
+        "merges.txt",
+        "model.safetensors",
+        "preprocessor_config.json",
+        "special_tokens_map.json"
+      ]
+    },
+    {
+      "repo_id": "kulibinai/cadena",
+      "backbone": "Qwen2-VL-2B (~4.2 GB VRAM in BF16)",
+      "modalities": "Stepwise 3D Mesh / Point Cloud -> Operation-by-Operation CadQuery",
+      "paper": "CADENA: Stepwise CAD Reverse Engineering (arXiv:2608.00799)",
+      "reachable": true,
+      "file_count": 25,
+      "sample_files": [
+        ".gitattributes",
+        "README.md",
+        "rl/added_tokens.json",
+        "rl/chat_template.jinja",
+        "rl/config.json",
+        "rl/generation_config.json",
+        "rl/merges.txt",
+        "rl/model.safetensors",
+        "rl/preprocessor_config.json",
+        "rl/special_tokens_map.json"
+      ]
+    }
+  ],
+  "server_models": []
+}
