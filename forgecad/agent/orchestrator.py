@@ -114,6 +114,10 @@ class GenerationResponse:
             "selected_source": self.selected_source,
             "final_params": self.final_params,
             "internal_confidence_score": round(self.internal_confidence_score, 2),
+            "cad_tests_pass_rate": self.cad_tests_result.pass_rate if self.cad_tests_result else 0.0,
+            "is_valid_brep": self.brep_report.is_valid_brep if self.brep_report else False,
+            "is_watertight": self.brep_report.is_watertight if self.brep_report else False,
+            "num_cylindrical_holes": len(self.brep_report.cylindrical_holes) if self.brep_report else 0,
             "step_path": str(self.step_path) if self.step_path else None,
             "stl_path": str(self.stl_path) if self.stl_path else None,
             "code_path": str(self.code_path) if self.code_path else None,
@@ -314,6 +318,8 @@ class ForgeCADOrchestrator:
                         test_res = new_tests
 
             sel_score, img_iou = self._score_candidate_internally(exec_res, test_res, metrology)
+            rank_bonus = 0.25 if idx == 0 else 0.0
+            sel_score = min(100.0, sel_score + rank_bonus)
             evaluated.append(
                 CandidateRecord(
                     source_tag=src_tag,

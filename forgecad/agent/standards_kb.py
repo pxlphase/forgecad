@@ -230,7 +230,7 @@ def compile_assertions_from_prompt(prompt: str) -> CADSpecAssertions:
         r"(\d+(?:\.\d+)?)\s*(?:mm|cm)?\s*[x×by]+\s*(\d+(?:\.\d+)?)\s*(?:mm|cm)?\s*[x×by]+\s*(\d+(?:\.\d+)?)\s*(?:mm|cm)?",
         p_low,
     )
-    if dim_match:
+    if dim_match and not any(w in p_low for w in ("leg", "boss", "fin", "handle", "pillar", "turret")):
         d1, d2, d3 = float(dim_match.group(1)), float(dim_match.group(2)), float(dim_match.group(3))
         spec.expected_bbox_size = (d1, d2, d3)
         spec.allow_rotated_bbox_match = True
@@ -242,7 +242,7 @@ def compile_assertions_from_prompt(prompt: str) -> CADSpecAssertions:
     }
     hole_counts: List[int] = []
     for m in re.finditer(
-        r"\b(\d+|one|single|two|three|four|five|six|eight|ten|twelve)\s+(?:(?:\w+[- ]){0,2})?(?:holes?|bores?)\b",
+        r"\b(\d+|one|single|two|three|four|five|six|eight|ten|twelve)\s+(?!(?:mm|cm|in|inch|deg)\b)(?:(?:\w+[- ]){0,2})?(?:holes?|bores?)\b",
         p_low,
     ):
         tok = m.group(1)
@@ -254,7 +254,7 @@ def compile_assertions_from_prompt(prompt: str) -> CADSpecAssertions:
         # If multiple hole groups are mentioned (e.g. "1 central bore and 4 corner holes"), sum them as minimum
         total_holes = sum(hole_counts) if len(hole_counts) <= 2 else max(hole_counts)
         spec.min_cylindrical_holes = max(1, min(total_holes, 24))
-    elif "hole" in p_low or "bore" in p_low or "hollow" in p_low or "pipe" in p_low or "tube" in p_low:
+    elif any(w in p_low for w in ("hole", "bore", "pipe", "tube")) and not any(w in p_low for w in ("hex hole", "hexagonal hole", "square hole")):
         spec.min_cylindrical_holes = 1
 
     # 3. Detect cylindrical / round part requirements

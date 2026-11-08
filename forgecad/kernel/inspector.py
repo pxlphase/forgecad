@@ -101,6 +101,9 @@ class BRepReport:
     edges: List[EdgeInfo]
     symmetry_xyz: Tuple[bool, bool, bool]
 
+    def to_dict(self) -> Dict[str, Any]:
+        return self.to_summary_dict(max_entities=32)
+
     def to_summary_dict(self, max_entities: int = 24) -> Dict[str, Any]:
         """Return a compact JSON-serializable summary suitable for VLM prompts and logs."""
         d = asdict(self)

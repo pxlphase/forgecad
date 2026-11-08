@@ -1,9 +1,9 @@
 @echo off
-title ForgeCAD Studio — Standalone App Launcher
+title ForgeCAD Studio -- Standalone App Launcher
 cd /d "%~dp0"
 
 echo ============================================================================
-echo   ForgeCAD Studio — Hybrid Multi-Agent Prompt ^& Image-to-CAD Engine
+echo   ForgeCAD Studio -- Hybrid Multi-Agent Prompt ^& Image-to-CAD Engine
 echo ============================================================================
 
 if not exist ".venv\Scripts\python.exe" (

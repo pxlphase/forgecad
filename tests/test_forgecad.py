@@ -171,3 +171,43 @@ def test_multi_agent_telemetry_and_audit_reports_with_18_templates(tmp_path: Pat
     assert len(resp.telemetry.traces) == 6
     assert resp.report_md_path is not None and resp.report_md_path.exists()
     assert resp.report_json_path is not None and resp.report_json_path.exists()
+
+
+def test_fastapi_studio_and_freeform_csg_endpoints() -> None:
+    """Verify FastAPI Studio UI, FreeformCSGCompiler synthesis, live parameter re-execution, and file downloads."""
+    from fastapi.testclient import TestClient
+    from forgecad.app.server import app
+
+    client = TestClient(app)
+    assert client.get("/").status_code == 200
+    assert client.get("/favicon.ico").status_code == 204
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/templates").json()["count"] == 18
+
+    for name, prompt, expected_prefix in [
+        ("my_table", "Create a rectangular table with top 140 x 90 x 12 mm and 4 legs of height 70 mm and diameter 12 mm with rounded corners of 4 mm.", "freeform_csg:table_with_legs"),
+        ("my_mug", "Design a coffee mug with outer diameter 80 mm, height 95 mm, wall thickness 5 mm, and a curved side handle.", "freeform_csg:hollow_vessel_mug"),
+        ("my_knob", "Build a 6-lobe star handwheel knob with outer diameter 64 mm, thickness 18 mm, and a 10 mm center hole.", "freeform_csg:lobed_star_knob"),
+        ("my_hex_cyl", "Make a cylinder of diameter 55 mm and height 45 mm with a 22 mm hexagonal hole through the center and a cross hole.", "freeform_csg:compositional_solid"),
+        ("my_gear", "Design a spur gear with module 2, 18 teeth, face width 12 mm, hub diameter 24 mm, total height 22 mm, central bore diameter 12 mm, and a DIN 6885 keyway slot.", "parametric_compiler:spur_gear_with_keyway"),
+    ]:
+        r = client.post("/api/generate", json={"part_name": name, "prompt": prompt, "n_candidates": 2})
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["success"] is True
+        assert d["is_valid_brep"] is True
+        assert d["selected_source"] == expected_prefix
+        assert d["diagnostic_sheet_base64"].startswith("data:image/png;base64,")
+
+    r_exec = client.post("/api/execute_code", json={
+        "part_name": "my_table",
+        "prompt": "Custom gear",
+        "code": d["final_code"],
+        "override_params": {"module_m": 2.5, "teeth_count": 22, "face_width": 15.0, "hub_diameter": 28.0, "hub_total_height": 25.0, "bore_diameter": 14.0, "keyway_width": 5.0, "keyway_depth": 2.3},
+    })
+    assert r_exec.status_code == 200, r_exec.text
+    assert r_exec.json()["final_params"]["teeth_count"] == 22
+
+    for ext in [".step", ".stl", ".py", "_report.md"]:
+        rf = client.get(f"/api/files/my_table/my_table{ext}")
+        assert rf.status_code == 200 and len(rf.content) > 50

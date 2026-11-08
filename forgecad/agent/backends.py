@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
+from forgecad.agent.freeform_csg import FreeformCSGCompiler
 from forgecad.agent.rag_library import ParametricTemplate, RAGLibrary, get_default_rag_library
 from forgecad.agent.standards_kb import extract_engineering_standards
 from forgecad.vision.metrology import ImageMetrologyReport
@@ -95,6 +96,7 @@ class RuleBasedParametricBackend(ModelBackend):
 
     def __init__(self, rag_lib: Optional[RAGLibrary] = None) -> None:
         self.rag = rag_lib or get_default_rag_library()
+        self.freeform = FreeformCSGCompiler()
 
     def _extract_numbers_with_context(self, prompt: str) -> Dict[str, float]:
         extracted: Dict[str, float] = {}
@@ -332,10 +334,23 @@ class RuleBasedParametricBackend(ModelBackend):
 
         top_templates = self.rag.retrieve(search_query, top_k=max(n_candidates, 3))
         results: List[Tuple[str, str]] = []
-        for tmpl in top_templates[:n_candidates]:
+        is_ind = self.freeform.is_strong_industrial_template_match(prompt) or (not prompt.strip() and metrology is not None)
+
+        if not is_ind and prompt.strip():
+            ff_tag, ff_code = self.freeform.compile(prompt)
+            results.append((ff_tag, ff_code))
+
+        for tmpl in top_templates:
+            if len(results) >= max(n_candidates, 1):
+                break
             code = self._customize_template(tmpl, prompt, metrology)
             results.append((f"{self.name}:{tmpl.template_id}", code))
-        return results
+
+        if is_ind and prompt.strip() and len(results) < max(n_candidates, 2):
+            ff_tag, ff_code = self.freeform.compile(prompt)
+            results.append((ff_tag, ff_code))
+
+        return results[:max(n_candidates, 1)]
 
     def refine_candidate(
         self,
