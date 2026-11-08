@@ -10,16 +10,16 @@
 | **Selected Backend / Template** | `freeform_csg:compositional_solid` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 4/4 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `757.6 ms` |
+| **Total Pipeline Execution Time** | `1027.6 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
 | Agent | Role | Status | Time (ms) | Summary |
 | :--- | :--- | :---: | :---: | :--- |
-| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.3 | Extracted 0 standard note(s); modality=text_only |
+| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.2 | Extracted 0 standard note(s); modality=text_only |
 | `TopologyPlannerSubAgent` | CSG Feature Tree & Datum Architect | `SUCCESS` | 0.4 | Family=pipe_manifolds | Top RAG=hex_flange_nut_spacer | +1 additive, -1 subtractive, 0 pattern(s) |
-| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.5 | Synthesized 2 candidate program(s) (['freeform_csg:compositional_solid', 'parametric_compiler:hex_flange_nut_spacer']) |
-| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 124.4 | Winner freeform_csg:compositional_solid: CADTests=100% (4/4), faces=11, holes=1 |
+| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.7 | Synthesized 2 candidate program(s) (['freeform_csg:compositional_solid', 'parametric_compiler:hex_flange_nut_spacer']) |
+| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 131.8 | Winner freeform_csg:compositional_solid: CADTests=100% (4/4), faces=11, holes=1 |
 | `CADFitOptimizationSubAgent` | Derivative-Free Continuous Parameter Optimizer | `SKIPPED` | 0.0 | Direct parametric match (no continuous shift required) |
 | `PoseCanonicalizerAndJudgeSubAgent` | Origin/Scale Canonicalizer & 24-Octahedral ICP Judge | `SUCCESS` | 0.0 | Canonicalized to center; Confidence=100.0% |
 
@@ -120,8 +120,8 @@ def build(p=PARAMS):
     if p.get("has_top_boss", 0.0) > 0.5:
         boss = fc.cylinder(
             radius=p["top_boss_d"] / 2.0,
-            height=p["top_boss_h"],
-            center=(0.0, 0.0, dz / 2.0 + p["top_boss_h"] / 2.0 - 0.5),
+            height=p["top_boss_h"] + 0.5,
+            center=(0.0, 0.0, dz / 2.0 + p["top_boss_h"] / 2.0 - 0.25),
             centered=True,
         )
         part = part.union(boss)
@@ -148,8 +148,8 @@ def build(p=PARAMS):
         part = fc.rect_holes(
             part,
             hole_diameter=p["corner_hole_d"],
-            x_spacing=dx * 0.72,
-            y_spacing=dy * 0.72,
+            x_spacing=dx * 0.76,
+            y_spacing=dy * 0.76,
             nx=2,
             ny=2,
             center=(0, 0, 0),
@@ -158,7 +158,7 @@ def build(p=PARAMS):
     if int(round(p.get("polar_hole_count", 0.0))) >= 3:
         part = fc.polar_holes(
             part,
-            bolt_circle_diameter=dx * 0.68,
+            bolt_circle_diameter=min(dx, dy) * 0.68,
             hole_diameter=p["corner_hole_d"],
             count=int(round(p["polar_hole_count"])),
             center=(0, 0, 0),

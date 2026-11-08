@@ -40,8 +40,8 @@ def build(p=PARAMS):
     if p.get("has_top_boss", 0.0) > 0.5:
         boss = fc.cylinder(
             radius=p["top_boss_d"] / 2.0,
-            height=p["top_boss_h"],
-            center=(0.0, 0.0, dz / 2.0 + p["top_boss_h"] / 2.0 - 0.5),
+            height=p["top_boss_h"] + 0.5,
+            center=(0.0, 0.0, dz / 2.0 + p["top_boss_h"] / 2.0 - 0.25),
             centered=True,
         )
         part = part.union(boss)
@@ -68,8 +68,8 @@ def build(p=PARAMS):
         part = fc.rect_holes(
             part,
             hole_diameter=p["corner_hole_d"],
-            x_spacing=dx * 0.72,
-            y_spacing=dy * 0.72,
+            x_spacing=dx * 0.76,
+            y_spacing=dy * 0.76,
             nx=2,
             ny=2,
             center=(0, 0, 0),
@@ -78,7 +78,7 @@ def build(p=PARAMS):
     if int(round(p.get("polar_hole_count", 0.0))) >= 3:
         part = fc.polar_holes(
             part,
-            bolt_circle_diameter=dx * 0.68,
+            bolt_circle_diameter=min(dx, dy) * 0.68,
             hole_diameter=p["corner_hole_d"],
             count=int(round(p["polar_hole_count"])),
             center=(0, 0, 0),

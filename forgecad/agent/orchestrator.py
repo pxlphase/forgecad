@@ -25,6 +25,7 @@ from forgecad.agent.standards_kb import (
 )
 from forgecad.eval.cad_tests import CADSpecAssertions, CADTestSuiteResult, run_cad_tests
 from forgecad.eval.metrics import SimilarityReport, compute_geometric_similarity
+from forgecad.kernel.brep_tessellator import extract_interactive_3d_scene
 from forgecad.kernel.inspector import BRepReport, inspect_shape
 from forgecad.kernel.pose_normalizer import (
     CanonicalPoseConfig,
@@ -105,6 +106,7 @@ class GenerationResponse:
     telemetry: Optional[MultiAgentTelemetry] = None
     report_md_path: Optional[Path] = None
     report_json_path: Optional[Path] = None
+    scene_3d: Optional[Dict[str, Any]] = None
     total_time_ms: float = 0.0
 
     def to_summary_dict(self) -> Dict[str, Any]:
@@ -126,6 +128,7 @@ class GenerationResponse:
             "cad_tests": self.cad_tests_result.to_dict() if self.cad_tests_result else None,
             "hidden_target_similarity": self.hidden_target_similarity.to_dict() if self.hidden_target_similarity else None,
             "num_candidates_evaluated": len(self.candidates_evaluated),
+            "scene_3d": self.scene_3d,
             "total_time_ms": round(self.total_time_ms, 1),
         }
 
@@ -425,6 +428,7 @@ class ForgeCADOrchestrator:
                 metrics={"hackathon_score": sim_report.overall_hackathon_score if sim_report else winner.internal_selection_score},
             )
         )
+        scene_3d = extract_interactive_3d_scene(canon_shape)
         total_ms = (time.perf_counter() - t0) * 1000.0
         rep_md, rep_json = generate_part_audit_report(
             part_name=req.part_name,
@@ -461,5 +465,6 @@ class ForgeCADOrchestrator:
             telemetry=telemetry,
             report_md_path=rep_md,
             report_json_path=rep_json,
+            scene_3d=scene_3d,
             total_time_ms=total_ms,
         )

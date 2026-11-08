@@ -211,3 +211,80 @@ def test_fastapi_studio_and_freeform_csg_endpoints() -> None:
     for ext in [".step", ".stl", ".py", "_report.md"]:
         rf = client.get(f"/api/files/my_table/my_table{ext}")
         assert rf.status_code == 200 and len(rf.content) > 50
+
+
+def test_studio_v2_3d_viewport_direct_ops_and_chat_edit() -> None:
+    """Verify Studio v2.0 3D WebGL scene extraction, click-on-face direct CAD ops, conversational live editing, and new freeform archetypes."""
+    from fastapi.testclient import TestClient
+    from forgecad.app.server import app
+
+    client = TestClient(app)
+
+    # 1. Verify new freeform archetypes & multi-clause compositional prompts return full 3D WebGL scenes
+    for name, prompt in [
+        ("hex_bolt", "Create a hex head bolt with head across flats 24 mm, head height 10 mm, cylindrical shaft diameter 14 mm, and shaft length 50 mm."),
+        ("funnel_part", "Create a conical funnel with top outer diameter 90 mm, spout diameter 22 mm, total height 85 mm, and wall thickness 3.5 mm."),
+        ("pipe_tee", "Create a 3-way T-shaped pipe tee fitting with outer diameter 44 mm, bore diameter 28 mm, run length 110 mm, and branch height 55 mm."),
+        ("multi_clause", "Create a rectangular base plate 100 x 80 x 15 mm with a raised cylindrical boss of diameter 45 mm and height 30 mm on top, a 20 mm through hole in the center, 4 corner holes of 8 mm, and 3 mm filleted edges."),
+    ]:
+        r = client.post("/api/generate", json={"part_name": name, "prompt": prompt, "n_candidates": 2})
+        assert r.status_code == 200, r.text
+        data = r.json()
+        assert data["success"] is True
+        assert data["is_valid_brep"] is True
+        scene = data["scene_3d"]
+        assert scene is not None
+        assert len(scene["positions"]) > 30
+        assert len(scene["indices"]) > 30
+        assert len(scene["face_groups"]) >= 3
+        assert len(scene["edge_segments"]) >= 12
+        assert scene["summary"]["is_valid_brep"] is True
+
+    # 2. Pick top planar face from `multi_clause` 3D scene and apply a Direct CAD Operation (`extrude_boss` + `through_hole`)
+    base_code = data["final_code"]
+    planar_faces = [fg for fg in data["scene_3d"]["face_groups"] if fg["geom_type"] == "PLANE"]
+    assert len(planar_faces) > 0
+    top_face = max(planar_faces, key=lambda fg: fg["center"][2])
+
+    r_op = client.post(
+        "/api/direct_op",
+        json={
+            "part_name": "multi_clause",
+            "code": base_code,
+            "op_type": "through_hole",
+            "op_params": {"diameter": 9.0},
+            "selected_face": top_face,
+        },
+    )
+    assert r_op.status_code == 200, r_op.text
+    op_data = r_op.json()
+    assert op_data["success"] is True
+    assert op_data["is_valid_brep"] is True
+    assert op_data["scene_3d"]["summary"]["num_faces"] >= data["scene_3d"]["summary"]["num_faces"]
+    assert any(k.startswith("feat1_") for k in op_data["final_params"])
+
+    # 3. Conversational live editing (`/api/chat_edit`)
+    r_chat = client.post(
+        "/api/chat_edit",
+        json={
+            "part_name": "multi_clause",
+            "current_code": op_data["final_code"],
+            "instruction": "change length to 130 mm and add 6 polar holes of 5 mm on 64 mm bolt circle",
+            "prompt_context": "Multi-clause block",
+            "prefer_llm": False,
+        },
+    )
+    assert r_chat.status_code == 200, r_chat.text
+    chat_data = r_chat.json()
+    assert chat_data["success"] is True
+    assert chat_data["is_valid_brep"] is True
+    assert chat_data["scene_3d"]["summary"]["num_cylindrical_holes"] >= op_data["scene_3d"]["summary"]["num_cylindrical_holes"]
+
+    # 4. Provider switching (`/api/config`)
+    r_cfg = client.post(
+        "/api/config",
+        json={"provider": "ollama_local", "base_url": "http://127.0.0.1:11434/v1", "model": "qwen2.5-coder:7b"},
+    )
+    assert r_cfg.status_code == 200
+    assert r_cfg.json()["active_provider"] == "ollama_local"
+

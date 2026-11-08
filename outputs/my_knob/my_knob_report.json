@@ -5,7 +5,7 @@
   "selected_source": "freeform_csg:lobed_star_knob",
   "internal_confidence_score": 100.0,
   "overall_hackathon_score": null,
-  "total_time_ms": 1433.26,
+  "total_time_ms": 1662.15,
   "telemetry": {
     "total_subagent_calls": 6,
     "csg_plan": {
@@ -27,7 +27,7 @@
         "agent_name": "MetrologyAndStandardsSubAgent",
         "role": "2D CV Metrology & Engineering Standards KB",
         "status": "success",
-        "duration_ms": 0.23,
+        "duration_ms": 0.15,
         "summary": "Extracted 0 standard note(s); modality=text_only",
         "metrics": {
           "notes": 0
@@ -37,7 +37,7 @@
         "agent_name": "TopologyPlannerSubAgent",
         "role": "CSG Feature Tree & Datum Architect",
         "status": "success",
-        "duration_ms": 0.3,
+        "duration_ms": 0.36,
         "summary": "Family=shafts_and_rotors (v_belt_pulley_sheave) | Top RAG=v_belt_pulley_sheave | +0 additive, -1 subtractive, 0 pattern(s)",
         "metrics": {
           "part_family": "shafts_and_rotors (v_belt_pulley_sheave)",
@@ -52,7 +52,7 @@
         "agent_name": "ParametricSynthesisSubAgent",
         "role": "Multi-Candidate Parametric Code Synthesis",
         "status": "success",
-        "duration_ms": 0.4,
+        "duration_ms": 0.47,
         "summary": "Synthesized 2 candidate program(s) (['freeform_csg:lobed_star_knob', 'parametric_compiler:v_belt_pulley_sheave'])",
         "metrics": {
           "n_candidates": 2
@@ -62,7 +62,7 @@
         "agent_name": "BRepVerificationAndRepairSubAgent",
         "role": "OpenCascade Sandbox & Executable CADTests Critic",
         "status": "success",
-        "duration_ms": 232.79,
+        "duration_ms": 242.51,
         "summary": "Winner freeform_csg:lobed_star_knob: CADTests=100% (5/5), faces=19, holes=1",
         "metrics": {
           "pass_rate": 1.0,

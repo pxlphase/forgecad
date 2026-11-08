@@ -10,13 +10,13 @@
 | **Selected Backend / Template** | `interactive_code_editor` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 4/4 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `2356.3 ms` |
+| **Total Pipeline Execution Time** | `2474.9 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
 | Agent | Role | Status | Time (ms) | Summary |
 | :--- | :--- | :---: | :---: | :--- |
-| `ForgeCADOrchestrator` | End-to-End Multimodal CAD Pipeline | `SUCCESS` | 2356.3 | Selected `interactive_code_editor` |
+| `ForgeCADOrchestrator` | End-to-End Multimodal CAD Pipeline | `SUCCESS` | 2474.9 | Selected `interactive_code_editor` |
 
 ## 3. CSG Feature Decomposition Plan
 

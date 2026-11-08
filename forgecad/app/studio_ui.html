@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ForgeCAD Studio v2.0 — Interactive 3D B-Rep Viewport &amp; Agentic CAD</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --panel: #0f1626;
+    --panel-alt: #162038;
+    --panel-hover: #1e2c4c;
+    --border: #263656;
+    --accent: #38bdf8;
+    --accent-strong: #0284c7;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* TOP HEADER BAR */
+  header {
+    height: 50px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .pill {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-weight: 600;
+  }
+  .pill-green {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--green);
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-top {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-top:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-top:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-dl { border-color: rgba(56, 189, 248, 0.5); color: var(--accent); }
+
+  /* MAIN 3-COLUMN CAD WORKSPACE */
+  .workspace {
+    display: grid;
+    grid-template-columns: 360px 1fr 370px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* LEFT SIDEBAR: AGENT PROMPT + CONVERSATIONAL EDIT + LLM SETTINGS */
+  .sidebar-left {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 12px;
+    gap: 12px;
+  }
+  /* RIGHT SIDEBAR: REAL-TIME SLIDERS + DIRECT FACE MODELING + INSPECTOR */
+  .sidebar-right {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 12px;
+    gap: 12px;
+  }
+  .section-box {
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    margin: 0 0 8px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 7px 0 4px 0;
+    font-weight: 600;
+  }
+  select, input[type="text"], input[type="password"], input[type="number"], textarea {
+    width: 100%;
+    background: #070b14;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  select:focus, input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 78px; line-height: 1.4; }
+  .btn-main {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-main:hover { filter: brightness(1.12); }
+  .btn-main:disabled { opacity: 0.55; cursor: wait; }
+  .btn-chat {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* CENTER COLUMN: 3D WEBGL VIEWPORT + BOTTOM TABBED DOCK */
+  .center-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #060911;
+  }
+  .viewport-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 320px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #16223b 0%, #070b14 85%);
+  }
+  #glCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
+
+  /* FLOATING 3D VIEWPORT TOOLBARS */
+  .vp-toolbar-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .vp-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(15, 22, 38, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 6px;
+    pointer-events: auto;
+  }
+  .vp-btn {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vp-btn:hover { background: var(--panel-hover); border-color: var(--border); }
+  .vp-btn.active { background: rgba(56, 189, 248, 0.2); color: var(--accent); border-color: var(--accent); }
+
+  /* FLOATING BOTTOM-LEFT HUD: HOVERED/SELECTED FACE & BBOX INFO */
+  .vp-hud-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    gap: 10px;
+  }
+  .hud-card {
+    background: rgba(11, 17, 32, 0.88);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 11.5px;
+    color: var(--text);
+    pointer-events: auto;
+  }
+
+  /* BOTTOM DOCK (CODE EDITOR / 7-VIEW BLUEPRINT / B-REP TABLE / SUB-AGENTS) */
+  .bottom-dock {
+    height: 235px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .dock-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    height: 34px;
+  }
+  .tab-group { display: flex; gap: 4px; height: 100%; align-items: center; }
+  .dock-tab {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    height: 100%;
+  }
+  .dock-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .dock-content {
+    flex: 1;
+    overflow: auto;
+    padding: 10px 12px;
+    min-height: 0;
+  }
+  .code-editor {
+    width: 100%;
+    height: 100%;
+    min-height: 165px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    background: #060a12;
+    color: #e2e8f0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+  }
+
+  /* REAL-TIME SLIDER ROWS */
+  .slider-row {
+    background: #070b14;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  .slider-header span { color: #cbd5e1; font-weight: 600; }
+  .slider-header input[type="number"] {
+    width: 74px;
+    padding: 2px 5px;
+    font-size: 11.5px;
+    text-align: right;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  /* DIRECT CAD FEATURE TOOLBAR GRID */
+  .op-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .op-btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: 0.12s;
+  }
+  .op-btn:hover { border-color: var(--accent); background: var(--panel-hover); color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); background: #090e1a; position: sticky; top: 0; }
+  tr.clickable-row { cursor: pointer; }
+  tr.clickable-row:hover { background: rgba(56, 189, 248, 0.12); }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER BAR -->
+<header>
+  <div class="brand">
+    <h1>FORGECAD STUDIO v2.0</h1>
+    <span class="pill">Interactive 3D B-Rep Viewport</span>
+    <span class="pill pill-green" id="activeModelPill">Free Cloud LLM + Compositional CSG Active</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn-top" id="undoBtn" onclick="undoHistory()" disabled title="Undo Last Edit">&#8630; Undo</button>
+    <button class="btn-top" id="redoBtn" onclick="redoHistory()" disabled title="Redo Edit">&#8631; Redo</button>
+    <a class="btn-top btn-dl" id="dlStep" href="#" download style="display:none;">&#11015; .STEP</a>
+    <a class="btn-top btn-dl" id="dlStl" href="#" download style="display:none;">&#11015; .STL</a>
+    <a class="btn-top btn-dl" id="dlPy" href="#" download style="display:none;">&#11015; .PY</a>
+    <a class="btn-top btn-dl" id="dlReport" href="#" download style="display:none;">&#11015; Report</a>
+    <a class="btn-top" href="/benchmark-dashboard" target="_blank">Benchmark Dashboard</a>
+  </div>
+</header>
+
+<!-- MAIN 3-COLUMN WORKSPACE -->
+<div class="workspace">
+
+  <!-- LEFT SIDEBAR: AGENT SYNTHESIS & CONVERSATIONAL CO-PILOT -->
+  <div class="sidebar-left">
+
+    <!-- 1. NEW PART PROMPT / IMAGE SYNTHESIS -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>1. Create Any 3D Part (Prompt or Image)</span>
+      </div>
+      <label for="presetSelect">Starter Library (25+ Freeform &amp; Industrial Templates)</label>
+      <select id="presetSelect" onchange="applyPreset()">
+        <option value="">-- Type ANY prompt below or pick an example --</option>
+        <optgroup label="Freeform &amp; Multi-Feature Objects">
+          <option value="ff_compound">Compound Box + Top Cylinder Boss + Bore + 4 Corner Holes</option>
+          <option value="ff_table">Table with 4 Corner Legs &amp; Filleted Top</option>
+          <option value="ff_chair">Chair with Seat, 4 Legs &amp; Vertical Backrest</option>
+          <option value="ff_mug">Coffee Mug with Curved Side Handle</option>
+          <option value="ff_knob">6-Lobe Star Handwheel Knob</option>
+          <option value="ff_bolt">Hex Cap Bolt with Cylindrical Shank</option>
+          <option value="ff_funnel">Conical Funnel Hopper with Spout</option>
+          <option value="ff_tee">3-Way Flanged Pipe Tee Fitting</option>
+          <option value="ff_hex_cyl">Cylinder with Hexagonal Allen Socket &amp; Cross Hole</option>
+          <option value="ff_dome">Hollow Hemisphere Dome with Top Port</option>
+          <option value="ff_pyramid">4-Tier Stepped Pyramid with Center Bore</option>
+          <option value="ff_ibeam">Structural I-Beam Girder</option>
+          <option value="ff_spool">Wire Spool Bobbin</option>
+          <option value="ff_torus">Torus Donut Ring</option>
+        </optgroup>
+        <optgroup label="Precision Mechanical &amp; ISO/DIN/NEMA Parts">
+          <option value="spur_gear">ISO Module 2 Spur Gear (18 Teeth + DIN 6885 Keyway)</option>
+          <option value="flange">Flanged Pipe Coupling (110mm OD, 6x Bolt Circle)</option>
+          <option value="pillow_block">Counterbored Pillow Block Bearing Housing</option>
+          <option value="nema17">NEMA 17 Stepper Motor Standard Mount Plate</option>
+          <option value="heatsink">7-Fin Extruded Aluminum Heatsink Block</option>
+          <option value="l_bracket">Reinforced L-Bracket with Gusset Rib</option>
+          <option value="u_clevis">Symmetric U-Channel Clevis Bracket</option>
+          <option value="pulley">V-Belt Grooved Pulley Sheave Wheel</option>
+          <option value="clamp_collar">Slotted Shaft Clamping Collar</option>
+          <option value="elbow90">90-Degree Flanged Pipe Elbow Manifold</option>
+          <option value="insulator">Ribbed Cylindrical Standoff Insulator</option>
+        </optgroup>
+      </select>
+
+      <label for="partName">Part Identifier</label>
+      <input type="text" id="partName" value="spur_gear_keyway" />
+
+      <label for="promptInput">Natural Language Prompt (Describe Any Shape!)</label>
+      <textarea id="promptInput" placeholder="Describe any 3D object, dimensions, holes, bosses, legs, lobes, slots, or fillets...">Design a spur gear with module 2, 18 teeth, face width 12 mm, hub diameter 24 mm, total height 22 mm, central bore diameter 12 mm, and a DIN 6885 keyway slot.</textarea>
+
+      <label for="imageInput">Optional Reference Image / Orthographic Drawing</label>
+      <input type="file" id="imageInput" accept="image/*" style="font-size:11.5px;color:var(--muted);" />
+
+      <button class="btn-main" id="genBtn" onclick="runGenerate()">
+        &#9889; Synthesize 3D B-Rep Model
+      </button>
+    </div>
+
+    <!-- 2. CONVERSATIONAL ITERATIVE EDITING ("CURSOR FOR CAD") -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>2. Conversational Live Edit (Modify Current Part)</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">
+        Tell the agent how to modify the current 3D object on screen (self-corrects automatically):
+      </div>
+      <textarea id="chatEditInput" style="min-height:62px;" placeholder="e.g. 'Make bore_diameter 18 mm and add 4 polar holes of 5 mm on a 30 mm bolt circle' or 'Add a 20 mm cylindrical boss on top'"></textarea>
+      <button class="btn-chat" id="chatEditBtn" onclick="runChatEdit()">
+        &#10024; Apply Agent Edit to Current 3D Model
+      </button>
+    </div>
+
+    <!-- 3. FREE & LOCAL AI MODEL CONNECTOR -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>3. AI Model Provider (Free Cloud &amp; RTX 4060 Local)</span>
+      </div>
+      <label for="providerSelect">Select Active LLM / VLM Provider</label>
+      <select id="providerSelect" onchange="onProviderPresetChange()">
+        <option value="pollinations_free">Free Cloud LLM (Zero API Key — Pollinations / OpenAI / Qwen)</option>
+        <option value="ollama_local">Local RTX 4060 Ollama (http://127.0.0.1:11434 — Zero Cost)</option>
+        <option value="gemini_free">Google Gemini Free Tier (gemini-2.5-flash)</option>
+        <option value="groq_free">Groq Free Tier (llama-3.3-70b-versatile — 500 tok/s)</option>
+        <option value="openrouter_free">OpenRouter Free Models (qwen-2.5-coder-32b:free)</option>
+        <option value="openai_custom">Custom OpenAI-Compatible Endpoint</option>
+      </select>
+
+      <label for="cfgBaseUrl">Endpoint URL</label>
+      <input type="text" id="cfgBaseUrl" value="https://text.pollinations.ai/openai" />
+
+      <label for="cfgModel">Model ID</label>
+      <input type="text" id="cfgModel" value="openai" />
+
+      <label for="cfgApiKey">API Key (Not Required for Free Pollinations or Local Ollama)</label>
+      <input type="password" id="cfgApiKey" placeholder="Leave blank for Pollinations / Ollama, or paste key..." />
+
+      <button class="btn-top" style="width:100%;margin-top:8px;justify-content:center;" onclick="saveBackendConfig()">
+        Connect / Switch AI Model
+      </button>
+      <div id="ollamaHint" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+    </div>
+
+  </div>
+
+  <!-- CENTER COLUMN: INTERACTIVE 3D WEBGL VIEWPORT + BOTTOM DOCK -->
+  <div class="center-col">
+    <div class="viewport-wrap" id="viewportWrap">
+      <canvas id="glCanvas"></canvas>
+
+      <!-- TOP FLOATING CAMERA & RENDER MODE TOOLBAR -->
+      <div class="vp-toolbar-top">
+        <div class="vp-bar">
+          <span style="font-size:11px;color:var(--muted);padding:0 5px;font-weight:700;">VIEW:</span>
+          <button class="vp-btn" onclick="setCameraPreset('iso')">Iso</button>
+          <button class="vp-btn" onclick="setCameraPreset('front')">Front</button>
+          <button class="vp-btn" onclick="setCameraPreset('back')">Back</button>
+          <button class="vp-btn" onclick="setCameraPreset('top')">Top</button>
+          <button class="vp-btn" onclick="setCameraPreset('bottom')">Bottom</button>
+          <button class="vp-btn" onclick="setCameraPreset('left')">Left</button>
+          <button class="vp-btn" onclick="setCameraPreset('right')">Right</button>
+          <button class="vp-btn" onclick="fitCameraToScene()">Fit</button>
+        </div>
+
+        <div class="vp-bar">
+          <span style="font-size:11px;color:var(--muted);padding:0 5px;font-weight:700;">STYLE:</span>
+          <button class="vp-btn active" id="mode_cad" onclick="setRenderMode('cad')">CAD Shaded+Edges</button>
+          <button class="vp-btn" id="mode_topology" onclick="setRenderMode('topology')">B-Rep Face Types</button>
+          <button class="vp-btn" id="mode_xray" onclick="setRenderMode('xray')">X-Ray Internal</button>
+          <button class="vp-btn" id="mode_wire" onclick="setRenderMode('wire')">Wireframe</button>
+          <button class="vp-btn" id="btnGrid" class="active" onclick="toggleGrid()">Grid</button>
+          <button class="vp-btn" id="btnSpin" onclick="toggleSpin()">Spin</button>
+        </div>
+
+        <div class="vp-bar">
+          <span style="font-size:11px;color:var(--muted);padding:0 5px;font-weight:700;">SECTION CUT:</span>
+          <select id="clipAxis" style="width:64px;padding:2px 4px;font-size:11px;" onchange="updateClipPlane()">
+            <option value="none">Off</option>
+            <option value="x">Cut X</option>
+            <option value="y">Cut Y</option>
+            <option value="z">Cut Z</option>
+          </select>
+          <input type="range" id="clipSlider" min="-100" max="100" value="0" style="width:85px;" oninput="updateClipPlane()" />
+        </div>
+      </div>
+
+      <!-- BOTTOM FLOATING HUD: FACE PICKER + BBOX DIMENSIONS -->
+      <div class="vp-hud-bottom">
+        <div class="hud-card" id="faceHud">
+          <b>3D Face Picker:</b> Click any surface on the 3D object to inspect its B-Rep geometry or drill/extrude directly on that face.
+        </div>
+        <div class="hud-card" id="bboxHud">
+          <b>BBox:</b> - &times; - &times; - mm | <b>Vol:</b> - mm&sup3;
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM TABBED DOCK -->
+    <div class="bottom-dock">
+      <div class="dock-tabs">
+        <div class="tab-group">
+          <button class="dock-tab active" id="tabBtn_code" onclick="switchDockTab('code')">Parametric CadQuery Python Code (Live Editable)</button>
+          <button class="dock-tab" id="tabBtn_blueprint" onclick="switchDockTab('blueprint')">7-View Orthographic Blueprint</button>
+          <button class="dock-tab" id="tabBtn_faces" onclick="switchDockTab('faces')">B-Rep Faces &amp; Cylindrical Holes Table</button>
+          <button class="dock-tab" id="tabBtn_telemetry" onclick="switchDockTab('telemetry')">6-SubAgent Telemetry &amp; CADTests</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="statusBanner" style="font-size:12px;color:var(--accent);">Ready</span>
+          <button class="btn-top" style="background:#0284c7;color:#fff;border:none;" onclick="runExecuteCode(false)">
+            &#9654; Run Edited Python Code (Ctrl+Enter)
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: PYTHON CODE EDITOR -->
+      <div class="dock-content" id="tab_code">
+        <textarea id="codeBox" class="code-editor" spellcheck="false" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();runExecuteCode(false);}"></textarea>
+      </div>
+
+      <!-- TAB 2: 7-VIEW ORTHOGRAPHIC BLUEPRINT -->
+      <div class="dock-content" id="tab_blueprint" style="display:none;text-align:center;">
+        <img id="diagImg" style="max-width:100%;border-radius:6px;border:1px solid var(--border);" alt="7-View Blueprint" />
+      </div>
+
+      <!-- TAB 3: B-REP FACES & HOLES TABLE -->
+      <div class="dock-content" id="tab_faces" style="display:none;">
+        <table>
+          <thead>
+            <tr><th>Face ID</th><th>Surface Type</th><th>Hole / Boss</th><th>Diameter (mm)</th><th>Area (mm&sup2;)</th><th>Center (X, Y, Z)</th><th>Outward Normal</th></tr>
+          </thead>
+          <tbody id="facesTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 4: 6-SUBAGENT TELEMETRY -->
+      <div class="dock-content" id="tab_telemetry" style="display:none;">
+        <table>
+          <thead>
+            <tr><th>Sub-Agent</th><th>Role</th><th>Status</th><th>Latency (ms)</th><th>Diagnostic Summary</th></tr>
+          </thead>
+          <tbody id="telemetryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR: REAL-TIME DIMENSION SLIDERS & DIRECT CAD OPERATIONS -->
+  <div class="sidebar-right">
+
+    <!-- 1. REAL-TIME PARAMETRIC DIMENSION SLIDERS -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>Real-Time Parametric Sliders (PARAMS)</span>
+        <span style="font-size:10.5px;color:var(--green);">Live 3D Sync</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+        Drag any slider or type a value — the 3D B-Rep solid rebuilds in real time while preserving your camera angle:
+      </div>
+      <div id="slidersContainer">
+        <div style="color:var(--muted);font-size:12px;">Synthesizing initial 3D model...</div>
+      </div>
+    </div>
+
+    <!-- 2. SOLIDWORKS / FREECAD STYLE DIRECT FEATURE OPERATIONS -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>Direct CAD Feature Operations</span>
+        <span id="selectedFaceBadge" class="pill">Global / Top Face</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+        Click a face in the 3D viewport (or use default datum) and click an operation below to stack features onto your part:
+      </div>
+
+      <div class="op-grid">
+        <button class="op-btn" onclick="openOpModal('through_hole')">&#8857; + Through Hole</button>
+        <button class="op-btn" onclick="openOpModal('blind_hole')">&#9678; + Blind Hole</button>
+        <button class="op-btn" onclick="openOpModal('counterbore_hole')">&#10687; + Counterbore</button>
+        <button class="op-btn" onclick="openOpModal('extrude_boss')">&#9650; + Extrude Boss</button>
+        <button class="op-btn" onclick="openOpModal('cut_pocket')">&#9635; + Cut Pocket</button>
+        <button class="op-btn" onclick="openOpModal('polar_holes')">&#10042; + Polar Hole Circle</button>
+        <button class="op-btn" onclick="openOpModal('rect_holes')">&#9638; + Rect Hole Grid</button>
+        <button class="op-btn" onclick="openOpModal('cut_slot')">&#9645; + Cut Slot / Keyway</button>
+        <button class="op-btn" onclick="openOpModal('fillet')">&#9697; + Fillet Edges</button>
+        <button class="op-btn" onclick="openOpModal('chamfer')">&#9701; + Chamfer Edges</button>
+        <button class="op-btn" onclick="openOpModal('shell')" style="grid-column:1/-1;">&#11041; + Shell / Hollow Solid Wall</button>
+      </div>
+
+      <!-- DYNAMIC OPERATION PARAMETERS PANEL -->
+      <div id="opConfigPanel" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;" id="opConfigTitle">Configure Feature</div>
+        <div id="opInputsContainer"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button class="btn-main" style="margin-top:0;padding:7px;" onclick="submitDirectOp()">Apply Feature to 3D Part</button>
+          <button class="btn-top" onclick="document.getElementById('opConfigPanel').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. B-REP QUALITY & TOPOLOGY SCORECARD -->
+    <div class="section-box">
+      <div class="section-title"><span>B-Rep Verification Scorecard</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
+        <div class="slider-row"><b>B-Rep Valid:</b> <span id="kpiBrep" style="color:var(--green);">-</span></div>
+        <div class="slider-row"><b>CADTests:</b> <span id="kpiTests" style="color:var(--accent);">-</span></div>
+        <div class="slider-row"><b>Faces / Edges:</b> <span id="kpiFacesEdges">-</span></div>
+        <div class="slider-row"><b>Holes Detected:</b> <span id="kpiHoles">-</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. PRESET & EXAMPLE LIBRARY
+   ============================================================================ */
+const PRESETS = {
+  ff_compound: {
+    name: "compound_boss_block",
+    prompt: "Create a box 100 x 80 x 16 mm with a cylinder of diameter 46 mm and height 28 mm on top, a 20 mm hole through the center, 4 corner holes of 8 mm, and a 4 mm fillet."
+  },
+  ff_table: {
+    name: "table_with_4_legs",
+    prompt: "Create a rectangular table with top 140 x 90 x 12 mm and 4 legs of height 70 mm and diameter 12 mm with rounded corners of 4 mm."
+  },
+  ff_chair: {
+    name: "ergonomic_chair",
+    prompt: "Create a chair with seat 55 x 55 x 8 mm, 4 legs of height 48 mm and diameter 7 mm, and a vertical backrest of height 52 mm."
+  },
+  ff_mug: {
+    name: "coffee_mug_handle",
+    prompt: "Design a coffee mug with outer diameter 80 mm, height 95 mm, wall thickness 5 mm, and a curved side handle."
+  },
+  ff_knob: {
+    name: "star_handwheel_knob",
+    prompt: "Build a 6-lobe star handwheel knob with outer diameter 64 mm, thickness 18 mm, and a 10 mm center hole."
+  },
+  ff_bolt: {
+    name: "hex_cap_bolt",
+    prompt: "Create a hex head bolt with head across flats 24 mm, head height 10 mm, cylindrical shaft diameter 14 mm, and shaft length 50 mm."
+  },
+  ff_funnel: {
+    name: "conical_funnel",
+    prompt: "Create a conical funnel with top outer diameter 90 mm, spout diameter 22 mm, total height 85 mm, and wall thickness 3.5 mm."
+  },
+  ff_tee: {
+    name: "pipe_tee_manifold",
+    prompt: "Create a 3-way T-shaped pipe tee fitting with outer diameter 44 mm, bore diameter 28 mm, run length 110 mm, and branch height 55 mm."
+  },
+  ff_hex_cyl: {
+    name: "cylinder_hex_socket",
+    prompt: "Make a cylinder of diameter 55 mm and height 45 mm with a 22 mm hexagonal hole through the center and a cross hole."
+  },
+  ff_dome: {
+    name: "hollow_hemisphere_dome",
+    prompt: "Build a hollow hemisphere dome of diameter 70 mm and wall thickness 5 mm with a 12 mm top hole."
+  },
+  ff_pyramid: {
+    name: "stepped_pyramid",
+    prompt: "Build a 4-tier stepped pyramid with base 90 x 90 mm, height 64 mm, and a 12 mm central hole."
+  },
+  ff_ibeam: {
+    name: "structural_i_beam",
+    prompt: "Make a structural I-beam with length 150 mm, width 64 mm, height 84 mm, and web thickness 8 mm."
+  },
+  ff_spool: {
+    name: "wire_spool_bobbin",
+    prompt: "Create a wire spool bobbin with flange diameter 72 mm, total height 60 mm, and a 14 mm center bore."
+  },
+  ff_torus: {
+    name: "torus_donut_ring",
+    prompt: "Make a torus donut ring with outer diameter 80 mm and tube diameter 18 mm."
+  },
+  spur_gear: {
+    name: "spur_gear_keyway",
+    prompt: "Design a spur gear with module 2, 18 teeth, face width 12 mm, hub diameter 24 mm, total height 22 mm, central bore diameter 12 mm, and a DIN 6885 keyway slot."
+  },
+  flange: {
+    name: "flanged_hub_coupling",
+    prompt: "Design a circular flanged pipe coupling with flange diameter 110 mm, flange thickness 14 mm, raised hub diameter 58 mm, total height 38 mm, central through bore diameter 32 mm, and 6 bolt holes of diameter 10 mm on a bolt circle diameter of 86 mm."
+  },
+  pillow_block: {
+    name: "counterbored_pillow_block",
+    prompt: "Create a counterbored bearing housing pillow block with base length 120 mm, base width 44 mm, base thickness 16 mm, boss outer diameter 60 mm, boss height 42 mm, through bore diameter 26 mm, counterbore diameter 42 mm with counterbore depth 12 mm, and 2 mounting bolt holes of diameter 11 mm with spacing 92 mm x 0 mm."
+  },
+  nema17: {
+    name: "nema17_mount_plate",
+    prompt: "Create a flat rectangular NEMA 17 stepper motor mounting plate with thickness 6 mm and corner fillet 3 mm."
+  },
+  heatsink: {
+    name: "extruded_fin_heatsink",
+    prompt: "Create an extruded aluminum heatsink block with length 76 mm, width 54 mm, base thickness 6 mm, 7 vertical cooling fins of fin height 22 mm and fin thickness 3 mm, with mounting holes of diameter 4.5 mm."
+  },
+  l_bracket: {
+    name: "reinforced_l_bracket",
+    prompt: "Build a reinforced L-bracket with base length 80 mm, width 56 mm, vertical height 70 mm, wall thickness 10 mm, central gusset rib, and mounting holes of diameter 9 mm."
+  },
+  u_clevis: {
+    name: "u_clevis_bracket",
+    prompt: "Create a symmetric U-channel clevis bracket with outer span 84 mm x 46 mm x 58 mm, wall thickness 10 mm, coaxial side pin holes of diameter 14 mm, and a bottom mounting hole of diameter 10 mm."
+  },
+  pulley: {
+    name: "v_belt_pulley",
+    prompt: "Design a V-belt pulley sheave wheel with outer diameter 96 mm, rim width 22 mm, groove depth 8 mm, groove width 10 mm, hub diameter 36 mm, hub height 28 mm, and central bore diameter 16 mm."
+  },
+  clamp_collar: {
+    name: "shaft_clamp_collar",
+    prompt: "Create a slotted shaft clamp collar with outer diameter 48 mm, inner bore diameter 20 mm, thickness 16 mm, slot width 3 mm, and clamp bolt hole of diameter 5.5 mm."
+  },
+  elbow90: {
+    name: "flanged_90deg_elbow",
+    prompt: "Create a 90-degree flanged pipe elbow manifold with flange diameter 84 mm, flange thickness 10 mm, pipe outer diameter 42 mm, central bore diameter 26 mm, and 4 bolt holes of diameter 8.5 mm on a bolt circle diameter of 66 mm."
+  },
+  insulator: {
+    name: "ribbed_standoff_insulator",
+    prompt: "Design a ribbed cylindrical standoff insulator bushing with core diameter 32 mm, rib outer diameter 64 mm, total height 72 mm, 4 radial ribs of thickness 6 mm, and a central bore diameter of 14 mm."
+  }
+};
+
+function applyPreset() {
+  const key = document.getElementById("presetSelect").value;
+  if (PRESETS[key]) {
+    document.getElementById("partName").value = PRESETS[key].name;
+    document.getElementById("promptInput").value = PRESETS[key].prompt;
+    runGenerate();
+  }
+}
+
+/* ============================================================================
+   2. ZERO-DEPENDENCY HARDWARE-ACCELERATED WEBGL 3D CAD VIEWPORT & RAYCASTER
+   ============================================================================ */
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+let sceneData = null;
+let selectedFaceIndex = -1;
+let hoveredFaceIndex = -1;
+let renderMode = "cad"; // 'cad' | 'topology' | 'xray' | 'wire'
+let showGrid = true;
+let autoSpin = false;
+let clipAxis = "none";
+let clipOffset = 0.0;
+
+// Orbit Camera State (Z-up CAD convention!)
+const cam = {
+  azim: 42 * Math.PI / 180,
+  elev: 30 * Math.PI / 180,
+  dist: 180.0,
+  target: [0, 0, 0],
+  maxExtent: 100.0
+};
+
+// Mouse interaction state
+let isDragging = false;
+let dragButton = 0;
+let lastMouse = [0, 0];
+let downMouse = [0, 0];
+
+// WebGL Shaders
+const VS_SOLID = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aColor;
+  attribute float aFaceId;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vFaceId;
+  void main() {
+    vWorldPos = aPos;
+    vNorm = aNorm;
+    vColor = aColor;
+    vFaceId = aFaceId;
+    gl_Position = uProj * uView * vec4(aPos, 1.0);
+  }
+`;
+
+const FS_SOLID = `
+  precision highp float;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vFaceId;
+  uniform vec3 uEye;
+  uniform float uSelectedFace;
+  uniform float uHoveredFace;
+  uniform float uAlpha;
+  uniform vec4 uClipPlane; // xyz = normal, w = offset
+  uniform int uClipEnabled;
+  void main() {
+    if (uClipEnabled == 1) {
+      if (dot(vWorldPos, uClipPlane.xyz) > uClipPlane.w) {
+        discard;
+      }
+    }
+    vec3 N = normalize(vNorm);
+    vec3 V = normalize(uEye - vWorldPos);
+    bool backFace = !gl_FrontFacing;
+    if (backFace) N = -N;
+
+    vec3 L1 = normalize(vec3(0.55, -0.65, 0.85));
+    vec3 L2 = normalize(vec3(-0.6, 0.5, 0.4));
+    vec3 L3 = normalize(vec3(0.0, 0.0, -1.0));
+
+    float diff1 = max(dot(N, L1), 0.0);
+    float diff2 = max(dot(N, L2), 0.0);
+    float diff3 = max(dot(N, L3), 0.0);
+
+    vec3 baseCol = vColor;
+    if (backFace && uClipEnabled == 1) {
+      baseCol = vec3(0.85, 0.35, 0.20); // Cross-section cut cap highlight
+    }
+    if (abs(vFaceId - uSelectedFace) < 0.1) {
+      baseCol = mix(baseCol, vec3(1.0, 0.78, 0.15), 0.65);
+    } else if (abs(vFaceId - uHoveredFace) < 0.1) {
+      baseCol = mix(baseCol, vec3(0.22, 0.85, 0.98), 0.42);
+    }
+
+    vec3 H = normalize(L1 + V);
+    float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.32;
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.14;
+
+    vec3 col = baseCol * (0.28 + 0.54 * diff1 + 0.26 * diff2 + 0.10 * diff3) + vec3(spec + fresnel);
+    gl_FragColor = vec4(col, uAlpha);
+  }
+`;
+
+const VS_LINE = `
+  attribute vec3 aPos;
+  attribute vec3 aColor;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  varying vec3 vWorldPos;
+  varying vec3 vColor;
+  void main() {
+    vWorldPos = aPos;
+    vColor = aColor;
+    gl_Position = uProj * uView * vec4(aPos, 1.0);
+  }
+`;
+
+const FS_LINE = `
+  precision highp float;
+  varying vec3 vWorldPos;
+  varying vec3 vColor;
+  uniform vec4 uClipPlane;
+  uniform int uClipEnabled;
+  void main() {
+    if (uClipEnabled == 1) {
+      if (dot(vWorldPos, uClipPlane.xyz) > uClipPlane.w) discard;
+    }
+    gl_FragColor = vec4(vColor, 1.0);
+  }
+`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  return p;
+}
+
+const progSolid = createProgram(VS_SOLID, FS_SOLID);
+const progLine = createProgram(VS_LINE, FS_LINE);
+
+const glBuffers = {
+  pos: gl.createBuffer(),
+  norm: gl.createBuffer(),
+  col: gl.createBuffer(),
+  faceId: gl.createBuffer(),
+  edgePos: gl.createBuffer(),
+  edgeCol: gl.createBuffer(),
+  gridPos: gl.createBuffer(),
+  gridCol: gl.createBuffer(),
+  vertexCount: 0,
+  edgeVertexCount: 0,
+  gridVertexCount: 0
+};
+
+// Expanded CPU arrays for raycasting and dynamic re-coloring
+let cpuTriangles = []; // [{v0, v1, v2, faceIndex}]
+let cpuFacePerVertex = null;
+
+function buildGridBuffers(extent) {
+  const step = extent > 160 ? 20 : (extent > 60 ? 10 : 5);
+  const half = Math.ceil((extent * 0.9) / step) * step;
+  const pts = [];
+  const cols = [];
+  for (let i = -half; i <= half; i += step) {
+    const isAxis = (i === 0);
+    // Line along X (Y = i)
+    pts.push(-half, i, 0, half, i, 0);
+    if (isAxis) { cols.push(0.85, 0.25, 0.25, 0.85, 0.25, 0.25); }
+    else { cols.push(0.16, 0.23, 0.36, 0.16, 0.23, 0.36); }
+    // Line along Y (X = i)
+    pts.push(i, -half, 0, i, half, 0);
+    if (isAxis) { cols.push(0.22, 0.78, 0.35, 0.22, 0.78, 0.35); }
+    else { cols.push(0.16, 0.23, 0.36, 0.16, 0.23, 0.36); }
+  }
+  // Z axis line
+  pts.push(0, 0, 0, 0, 0, half * 0.75);
+  cols.push(0.22, 0.62, 0.98, 0.22, 0.62, 0.98);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.gridPos);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.gridCol);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cols), gl.STATIC_DRAW);
+  glBuffers.gridVertexCount = pts.length / 3;
+}
+
+function getFaceColor(fg, mode) {
+  if (mode === "topology") {
+    if (fg.geom_type === "CYLINDER") {
+      return fg.is_internal_hole ? [0.16, 0.82, 0.52] : [0.95, 0.62, 0.18];
+    }
+    if (fg.geom_type === "CONE" || fg.geom_type === "TORUS") return [0.72, 0.42, 0.96];
+    if (fg.geom_type === "SPHERE") return [0.94, 0.38, 0.58];
+    return [0.42, 0.68, 0.92];
+  }
+  // Default CAD Metallic Steel-Blue with subtle distinction for internal holes
+  if (fg && fg.is_internal_hole) return [0.36, 0.62, 0.82];
+  return [0.56, 0.72, 0.88];
+}
+
+function uploadSceneToGPU(scene) {
+  sceneData = scene;
+  if (!scene || !scene.positions || !scene.indices) return;
+
+  const pos = scene.positions;
+  const nrm = scene.normals;
+  const idx = scene.indices;
+  const fids = scene.face_ids_per_triangle || [];
+  const fgroups = scene.face_groups || [];
+
+  const numTris = Math.floor(idx.length / 3);
+  const expPos = new Float32Array(numTris * 9);
+  const expNrm = new Float32Array(numTris * 9);
+  const expCol = new Float32Array(numTris * 9);
+  const expFid = new Float32Array(numTris * 3);
+  cpuTriangles = new Array(numTris);
+
+  for (let t = 0; t < numTris; t++) {
+    const i0 = idx[t * 3], i1 = idx[t * 3 + 1], i2 = idx[t * 3 + 2];
+    const fid = fids[t] !== undefined ? fids[t] : 0;
+    const fg = fgroups[fid] || {};
+    const rgb = getFaceColor(fg, renderMode);
+
+    const v0 = [pos[i0 * 3], pos[i0 * 3 + 1], pos[i0 * 3 + 2]];
+    const v1 = [pos[i1 * 3], pos[i1 * 3 + 1], pos[i1 * 3 + 2]];
+    const v2 = [pos[i2 * 3], pos[i2 * 3 + 1], pos[i2 * 3 + 2]];
+    cpuTriangles[t] = { v0, v1, v2, faceIndex: fid };
+
+    const verts = [i0, i1, i2];
+    for (let k = 0; k < 3; k++) {
+      const vi = verts[k];
+      const base9 = t * 9 + k * 3;
+      expPos[base9] = pos[vi * 3];
+      expPos[base9 + 1] = pos[vi * 3 + 1];
+      expPos[base9 + 2] = pos[vi * 3 + 2];
+      expNrm[base9] = nrm[vi * 3];
+      expNrm[base9 + 1] = nrm[vi * 3 + 1];
+      expNrm[base9 + 2] = nrm[vi * 3 + 2];
+      expCol[base9] = rgb[0];
+      expCol[base9 + 1] = rgb[1];
+      expCol[base9 + 2] = rgb[2];
+      expFid[t * 3 + k] = fid;
+    }
+  }
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.pos);
+  gl.bufferData(gl.ARRAY_BUFFER, expPos, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.norm);
+  gl.bufferData(gl.ARRAY_BUFFER, expNrm, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.col);
+  gl.bufferData(gl.ARRAY_BUFFER, expCol, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.faceId);
+  gl.bufferData(gl.ARRAY_BUFFER, expFid, gl.STATIC_DRAW);
+  glBuffers.vertexCount = numTris * 3;
+
+  // Upload B-Rep sharp feature edges
+  const edges = scene.edge_segments || [];
+  const numEdgeVerts = Math.floor(edges.length / 3);
+  const edgeCols = new Float32Array(numEdgeVerts * 3);
+  for (let i = 0; i < numEdgeVerts; i++) {
+    edgeCols[i * 3] = 0.06;
+    edgeCols[i * 3 + 1] = 0.10;
+    edgeCols[i * 3 + 2] = 0.18;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.edgePos);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(edges), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.edgeCol);
+  gl.bufferData(gl.ARRAY_BUFFER, edgeCols, gl.STATIC_DRAW);
+  glBuffers.edgeVertexCount = numEdgeVerts;
+
+  const maxExt = (scene.bbox && scene.bbox.max_extent) ? scene.bbox.max_extent : 100.0;
+  cam.maxExtent = Math.max(maxExt, 10.0);
+  buildGridBuffers(cam.maxExtent);
+
+  if (scene.bbox && scene.bbox.size) {
+    const s = scene.bbox.size;
+    const vol = scene.summary ? scene.summary.volume : 0;
+    document.getElementById("bboxHud").innerHTML =
+      `<b>BBox:</b> ${s[0].toFixed(1)} &times; ${s[1].toFixed(1)} &times; ${s[2].toFixed(1)} mm | <b>Vol:</b> ${Math.round(vol).toLocaleString()} mm&sup3;`;
+  }
+}
+
+// Matrix helpers (Column-major 4x4)
+function mat4Perspective(fovRad, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovRad / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, (2 * far * near) * nf, 0
+  ]);
+}
+
+function mat4LookAt(eye, center, up) {
+  let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+  let len = Math.hypot(zx, zy, zz) || 1;
+  zx /= len; zy /= len; zz /= len;
+  let xx = up[1] * zz - up[2] * zy;
+  let xy = up[2] * zx - up[0] * zz;
+  let xz = up[0] * zy - up[1] * zx;
+  len = Math.hypot(xx, xy, xz) || 1;
+  xx /= len; xy /= len; xz /= len;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+    1
+  ]);
+}
+
+function getCameraVectors() {
+  const ce = Math.cos(cam.elev), se = Math.sin(cam.elev);
+  const ca = Math.cos(cam.azim), sa = Math.sin(cam.azim);
+  const eye = [
+    cam.target[0] + cam.dist * ce * ca,
+    cam.target[1] + cam.dist * ce * sa,
+    cam.target[2] + cam.dist * se
+  ];
+  const up = [-se * ca, -se * sa, ce];
+  return { eye, up };
+}
+
+function renderFrame() {
+  const wrap = document.getElementById("viewportWrap");
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.04, 0.06, 0.11, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  if (autoSpin && !isDragging) {
+    cam.azim += 0.006;
+  }
+
+  const { eye, up } = getCameraVectors();
+  const near = Math.max(0.5, cam.dist * 0.01);
+  const far = Math.max(2000.0, cam.dist * 10.0);
+  const uProj = mat4Perspective(38 * Math.PI / 180, Math.max(w / Math.max(h, 1), 0.1), near, far);
+  const uView = mat4LookAt(eye, cam.target, up);
+
+  let clipVec = [0, 0, 1, 99999];
+  let clipOn = 0;
+  if (clipAxis !== "none") {
+    clipOn = 1;
+    const worldOff = (clipOffset / 100.0) * (cam.maxExtent * 0.65);
+    if (clipAxis === "x") clipVec = [1, 0, 0, worldOff];
+    if (clipAxis === "y") clipVec = [0, 1, 0, worldOff];
+    if (clipAxis === "z") clipVec = [0, 0, 1, worldOff];
+  }
+
+  // 1. Draw Reference Grid
+  if (showGrid && glBuffers.gridVertexCount > 0) {
+    gl.useProgram(progLine);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, "uProj"), false, uProj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, "uView"), false, uView);
+    gl.uniform1i(gl.getUniformLocation(progLine, "uClipEnabled"), 0);
+
+    const locP = gl.getAttribLocation(progLine, "aPos");
+    const locC = gl.getAttribLocation(progLine, "aColor");
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.gridPos);
+    gl.enableVertexAttribArray(locP);
+    gl.vertexAttribPointer(locP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.gridCol);
+    gl.enableVertexAttribArray(locC);
+    gl.vertexAttribPointer(locC, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, glBuffers.gridVertexCount);
+  }
+
+  // 2. Draw Solid B-Rep Mesh
+  if (glBuffers.vertexCount > 0 && renderMode !== "wire") {
+    gl.useProgram(progSolid);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progSolid, "uProj"), false, uProj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progSolid, "uView"), false, uView);
+    gl.uniform3fv(gl.getUniformLocation(progSolid, "uEye"), new Float32Array(eye));
+    gl.uniform1f(gl.getUniformLocation(progSolid, "uSelectedFace"), selectedFaceIndex);
+    gl.uniform1f(gl.getUniformLocation(progSolid, "uHoveredFace"), hoveredFaceIndex);
+    gl.uniform4fv(gl.getUniformLocation(progSolid, "uClipPlane"), new Float32Array(clipVec));
+    gl.uniform1i(gl.getUniformLocation(progSolid, "uClipEnabled"), clipOn);
+
+    if (renderMode === "xray") {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      gl.uniform1f(gl.getUniformLocation(progSolid, "uAlpha"), 0.42);
+    } else {
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.uniform1f(gl.getUniformLocation(progSolid, "uAlpha"), 1.0);
+    }
+
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(1.0, 1.0);
+
+    const bindAttr = (name, buf, size) => {
+      const loc = gl.getAttribLocation(progSolid, name);
+      if (loc >= 0) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      }
+    };
+    bindAttr("aPos", glBuffers.pos, 3);
+    bindAttr("aNorm", glBuffers.norm, 3);
+    bindAttr("aColor", glBuffers.col, 3);
+    bindAttr("aFaceId", glBuffers.faceId, 1);
+
+    gl.drawArrays(gl.TRIANGLES, 0, glBuffers.vertexCount);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  // 3. Draw Crisp OpenCascade B-Rep Boundary Edges
+  if (glBuffers.edgeVertexCount > 0) {
+    gl.useProgram(progLine);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, "uProj"), false, uProj);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progLine, "uView"), false, uView);
+    gl.uniform4fv(gl.getUniformLocation(progLine, "uClipPlane"), new Float32Array(clipVec));
+    gl.uniform1i(gl.getUniformLocation(progLine, "uClipEnabled"), clipOn);
+
+    const locP = gl.getAttribLocation(progLine, "aPos");
+    const locC = gl.getAttribLocation(progLine, "aColor");
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.edgePos);
+    gl.enableVertexAttribArray(locP);
+    gl.vertexAttribPointer(locP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffers.edgeCol);
+    gl.enableVertexAttribArray(locC);
+    gl.vertexAttribPointer(locC, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, glBuffers.edgeVertexCount);
+  }
+
+  requestAnimationFrame(renderFrame);
+}
+requestAnimationFrame(renderFrame);
+
+/* ============================================================================
+   3. 3D RAYCASTER FOR HOVERING & CLICKING B-REP FACES
+   ============================================================================ */
+function pickFaceAtMouse(clientX, clientY) {
+  if (!cpuTriangles.length) return -1;
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
+  const ny = 1.0 - ((clientY - rect.top) / rect.height) * 2.0;
+
+  const { eye, up } = getCameraVectors();
+  let fx = cam.target[0] - eye[0], fy = cam.target[1] - eye[1], fz = cam.target[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+
+  let rx = fy * up[2] - fz * up[1], ry = fz * up[0] - fx * up[2], rz = fx * up[1] - fy * up[0];
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+
+  const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+  const tanHalf = Math.tan(19 * Math.PI / 180);
+  const aspect = rect.width / Math.max(rect.height, 1);
+
+  let dx = fx + nx * aspect * tanHalf * rx + ny * tanHalf * ux;
+  let dy = fy + nx * aspect * tanHalf * ry + ny * tanHalf * uy;
+  let dz = fz + nx * aspect * tanHalf * rz + ny * tanHalf * uz;
+  const dl = Math.hypot(dx, dy, dz) || 1;
+  dx /= dl; dy /= dl; dz /= dl;
+
+  let bestT = Infinity;
+  let bestFace = -1;
+
+  for (let i = 0; i < cpuTriangles.length; i++) {
+    const tri = cpuTriangles[i];
+    const v0 = tri.v0, v1 = tri.v1, v2 = tri.v2;
+    const e1x = v1[0] - v0[0], e1y = v1[1] - v0[1], e1z = v1[2] - v0[2];
+    const e2x = v2[0] - v0[0], e2y = v2[1] - v0[1], e2z = v2[2] - v0[2];
+    const hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x;
+    const a = e1x * hx + e1y * hy + e1z * hz;
+    if (Math.abs(a) < 1e-7) continue;
+    const f = 1.0 / a;
+    const sx = eye[0] - v0[0], sy = eye[1] - v0[1], sz = eye[2] - v0[2];
+    const u = f * (sx * hx + sy * hy + sz * hz);
+    if (u < 0.0 || u > 1.0) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = f * (dx * qx + dy * qy + dz * qz);
+    if (v < 0.0 || u + v > 1.0) continue;
+    const t = f * (e2x * qx + e2y * qy + e2z * qz);
+    if (t > 0.1 && t < bestT) {
+      bestT = t;
+      bestFace = tri.faceIndex;
+    }
+  }
+  return bestFace;
+}
+
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("mousedown", e => {
+  isDragging = true;
+  dragButton = e.button;
+  lastMouse = [e.clientX, e.clientY];
+  downMouse = [e.clientX, e.clientY];
+});
+window.addEventListener("mouseup", e => {
+  if (isDragging && Math.hypot(e.clientX - downMouse[0], e.clientY - downMouse[1]) < 4 && e.target === canvas) {
+    const picked = pickFaceAtMouse(e.clientX, e.clientY);
+    selectFaceByIndex(picked);
+  }
+  isDragging = false;
+});
+window.addEventListener("mousemove", e => {
+  if (isDragging) {
+    const dx = e.clientX - lastMouse[0];
+    const dy = e.clientY - lastMouse[1];
+    lastMouse = [e.clientX, e.clientY];
+    if (dragButton === 0 && !e.shiftKey) {
+      cam.azim -= dx * 0.008;
+      cam.elev = Math.max(-Math.PI * 0.49, Math.min(Math.PI * 0.49, cam.elev + dy * 0.008));
+    } else {
+      const panScale = cam.dist * 0.0014;
+      const ca = Math.cos(cam.azim), sa = Math.sin(cam.azim);
+      cam.target[0] += (-sa * dx) * panScale;
+      cam.target[1] += (ca * dx) * panScale;
+      cam.target[2] += dy * panScale;
+    }
+  } else if (e.target === canvas) {
+    hoveredFaceIndex = pickFaceAtMouse(e.clientX, e.clientY);
+    updateFaceHud();
+  }
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.dist = Math.max(5.0, Math.min(4000.0, cam.dist * (e.deltaY > 0 ? 1.1 : 0.91)));
+}, { passive: false });
+
+function selectFaceByIndex(idx) {
+  selectedFaceIndex = idx;
+  const badge = document.getElementById("selectedFaceBadge");
+  if (idx >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[idx]) {
+    const fg = sceneData.face_groups[idx];
+    badge.textContent = `${fg.face_id} (${fg.geom_type})`;
+    badge.style.color = "#f59e0b";
+  } else {
+    badge.textContent = "Global / Top Face";
+    badge.style.color = "var(--accent)";
+  }
+  updateFaceHud();
+}
+
+function updateFaceHud() {
+  const hud = document.getElementById("faceHud");
+  const idx = hoveredFaceIndex >= 0 ? hoveredFaceIndex : selectedFaceIndex;
+  if (idx >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[idx]) {
+    const fg = sceneData.face_groups[idx];
+    const dStr = fg.cylinder_diameter ? ` | &Oslash;=${fg.cylinder_diameter} mm (${fg.is_internal_hole ? 'Hole' : 'Boss'})` : "";
+    hud.innerHTML = `<b>${fg.face_id}</b> [${fg.geom_type}${dStr}] | Area: ${fg.area} mm&sup2; | Center: (${fg.center.join(", ")}) | Normal: (${fg.normal.join(", ")})`;
+  } else {
+    hud.innerHTML = `<b>3D Face Picker:</b> Hover or click any face on the 3D object to inspect its B-Rep geometry or apply direct CAD features.`;
+  }
+}
+
+function setCameraPreset(view) {
+  const presets = {
+    iso: [42 * Math.PI / 180, 30 * Math.PI / 180],
+    front: [-Math.PI / 2, 0],
+    back: [Math.PI / 2, 0],
+    top: [-Math.PI / 2, Math.PI * 0.495],
+    bottom: [-Math.PI / 2, -Math.PI * 0.495],
+    left: [Math.PI, 0],
+    right: [0, 0]
+  };
+  if (presets[view]) {
+    cam.azim = presets[view][0];
+    cam.elev = presets[view][1];
+  }
+}
+
+function fitCameraToScene() {
+  if (sceneData && sceneData.bbox) {
+    cam.target = [...sceneData.bbox.center];
+    cam.dist = Math.max(sceneData.bbox.max_extent * 2.05, 35.0);
+  }
+}
+
+function setRenderMode(m) {
+  renderMode = m;
+  ["cad", "topology", "xray", "wire"].forEach(k => {
+    document.getElementById("mode_" + k).classList.toggle("active", k === m);
+  });
+  if (sceneData) uploadSceneToGPU(sceneData);
+}
+
+function toggleGrid() {
+  showGrid = !showGrid;
+  document.getElementById("btnGrid").classList.toggle("active", showGrid);
+}
+
+function toggleSpin() {
+  autoSpin = !autoSpin;
+  document.getElementById("btnSpin").classList.toggle("active", autoSpin);
+}
+
+function updateClipPlane() {
+  clipAxis = document.getElementById("clipAxis").value;
+  clipOffset = parseFloat(document.getElementById("clipSlider").value || "0");
+}
+
+function switchDockTab(tab) {
+  ["code", "blueprint", "faces", "telemetry"].forEach(t => {
+    document.getElementById("tab_" + t).style.display = (t === tab) ? "block" : "none";
+    document.getElementById("tabBtn_" + t).classList.toggle("active", t === tab);
+  });
+}
+
+/* ============================================================================
+   4. UNDO / REDO HISTORY STACK & REAL-TIME DEBOUNCED SLIDERS
+   ============================================================================ */
+let historyStack = [];
+let historyIndex = -1;
+let sliderDebounceTimer = null;
+
+function pushHistory(code) {
+  if (!code) return;
+  if (historyIndex >= 0 && historyStack[historyIndex] === code) return;
+  historyStack = historyStack.slice(0, historyIndex + 1);
+  historyStack.push(code);
+  historyIndex = historyStack.length - 1;
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  document.getElementById("undoBtn").disabled = (historyIndex <= 0);
+  document.getElementById("redoBtn").disabled = (historyIndex >= historyStack.length - 1);
+}
+
+function undoHistory() {
+  if (historyIndex > 0) {
+    historyIndex--;
+    document.getElementById("codeBox").value = historyStack[historyIndex];
+    updateHistoryButtons();
+    runExecuteCode(false, true);
+  }
+}
+
+function redoHistory() {
+  if (historyIndex < historyStack.length - 1) {
+    historyIndex++;
+    document.getElementById("codeBox").value = historyStack[historyIndex];
+    updateHistoryButtons();
+    runExecuteCode(false, true);
+  }
+}
+
+function renderParamSliders(params) {
+  const container = document.getElementById("slidersContainer");
+  container.innerHTML = "";
+  const keys = Object.keys(params || {});
+  if (keys.length === 0) {
+    container.innerHTML = `<div style="color:var(--muted);font-size:12px;">No top-level PARAMS dictionary in script.</div>`;
+    return;
+  }
+
+  for (const k of keys) {
+    const val = Number(params[k]);
+    const isCount = k.includes("count") || k.includes("teeth") || k.includes("tiers") || k.includes("sides") || k.includes("type") || k.startsWith("has_") || k.startsWith("is_");
+    const minV = isCount ? 0 : Math.max(0.0, Math.round(val * 0.15 * 10) / 10);
+    const maxV = isCount ? Math.max(val * 2.5, 24) : Math.max(Math.round(val * 2.5 * 10) / 10, 20.0);
+    const stepV = isCount ? 1 : (val < 10 ? 0.25 : 0.5);
+
+    const row = document.createElement("div");
+    row.className = "slider-row";
+    row.innerHTML = `
+      <div class="slider-header">
+        <span>${k}</span>
+        <input type="number" step="${stepV}" data-num-key="${k}" value="${val}" />
+      </div>
+      <input type="range" min="${minV}" max="${maxV}" step="${stepV}" data-range-key="${k}" value="${val}" />
+    `;
+    const numInp = row.querySelector(`[data-num-key="${k}"]`);
+    const rngInp = row.querySelector(`[data-range-key="${k}"]`);
+
+    rngInp.addEventListener("input", () => {
+      numInp.value = rngInp.value;
+      triggerLiveParamUpdate();
+    });
+    numInp.addEventListener("change", () => {
+      rngInp.value = numInp.value;
+      triggerLiveParamUpdate();
+    });
+    container.appendChild(row);
+  }
+}
+
+function triggerLiveParamUpdate() {
+  if (sliderDebounceTimer) clearTimeout(sliderDebounceTimer);
+  sliderDebounceTimer = setTimeout(() => {
+    runExecuteCode(true, false);
+  }, 130);
+}
+
+/* ============================================================================
+   5. API CALLS (GENERATE, LIVE EXECUTE, CONVERSATIONAL EDIT, DIRECT CAD OPS)
+   ============================================================================ */
+function setStatus(msg, isErr = false) {
+  const el = document.getElementById("statusBanner");
+  el.textContent = msg;
+  el.style.color = isErr ? "var(--red)" : "var(--accent)";
+}
+
+function updateUIWithResponse(data, fitView = false, skipHistory = false) {
+  const pName = data.part_name;
+  document.getElementById("kpiBrep").textContent = data.is_valid_brep ? "VALID (Watertight)" : "WARNING";
+  document.getElementById("kpiTests").textContent = Math.round((data.cad_tests_pass_rate || 0) * 100) + "% PASS";
+  document.getElementById("kpiHoles").textContent = data.num_cylindrical_holes ?? 0;
+
+  if (data.scene_3d) {
+    uploadSceneToGPU(data.scene_3d);
+    if (fitView) fitCameraToScene();
+    const s = data.scene_3d.summary || {};
+    document.getElementById("kpiFacesEdges").textContent = `${s.num_faces || 0}F / ${s.num_edges || 0}E`;
+
+    // Populate B-Rep Faces Table
+    const fBody = document.getElementById("facesTableBody");
+    fBody.innerHTML = "";
+    for (const fg of (data.scene_3d.face_groups || [])) {
+      const tr = document.createElement("tr");
+      tr.className = "clickable-row";
+      tr.onclick = () => selectFaceByIndex(fg.face_index);
+      const roleStr = fg.geom_type === "CYLINDER" ? (fg.is_internal_hole ? "Internal Hole" : "Cylindrical Boss") : "-";
+      tr.innerHTML = `<td><b>${fg.face_id}</b></td><td>${fg.geom_type}</td><td>${roleStr}</td><td>${fg.cylinder_diameter ?? "-"}</td><td>${fg.area}</td><td>(${fg.center.join(", ")})</td><td>(${fg.normal.join(", ")})</td>`;
+      fBody.appendChild(tr);
+    }
+  }
+
+  // Downloads
+  const ts = Date.now();
+  ["dlStep", "dlStl", "dlPy", "dlReport"].forEach(id => document.getElementById(id).style.display = "inline-flex");
+  document.getElementById("dlStep").href = `/api/files/${pName}/${pName}.step?t=${ts}`;
+  document.getElementById("dlStl").href = `/api/files/${pName}/${pName}.stl?t=${ts}`;
+  document.getElementById("dlPy").href = `/api/files/${pName}/${pName}.py?t=${ts}`;
+  document.getElementById("dlReport").href = `/api/files/${pName}/${pName}_report.md?t=${ts}`;
+
+  if (data.diagnostic_sheet_base64) {
+    document.getElementById("diagImg").src = data.diagnostic_sheet_base64;
+  }
+
+  if (data.telemetry && data.telemetry.traces) {
+    const tBody = document.getElementById("telemetryBody");
+    tBody.innerHTML = "";
+    for (const t of data.telemetry.traces) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><b>${t.agent_name}</b></td><td>${t.role}</td><td>${t.status.toUpperCase()}</td><td>${(t.duration_ms || 0).toFixed(1)}</td><td>${t.summary}</td>`;
+      tBody.appendChild(tr);
+    }
+  }
+
+  if (data.final_code) {
+    document.getElementById("codeBox").value = data.final_code;
+    if (!skipHistory) pushHistory(data.final_code);
+  }
+  if (data.final_params) {
+    renderParamSliders(data.final_params);
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function runGenerate() {
+  const btn = document.getElementById("genBtn");
+  btn.disabled = true;
+  setStatus("Synthesizing 3D B-Rep Solid & Tessellating Faces/Edges...");
+
+  try {
+    let imgB64 = null;
+    const fInp = document.getElementById("imageInput");
+    if (fInp.files && fInp.files[0]) imgB64 = await fileToBase64(fInp.files[0]);
+
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: document.getElementById("promptInput").value || "",
+        part_name: document.getElementById("partName").value || "part",
+        image_base64: imgB64,
+        n_candidates: 3,
+        enable_param_optimization: true
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setStatus("Error: " + (data.detail || "Synthesis failed"), true);
+      return;
+    }
+    selectedFaceIndex = -1;
+    updateUIWithResponse(data, true, false);
+    setStatus(`Synthesized via ${data.selected_source} in ${Math.round(data.total_time_ms)} ms`);
+  } catch (e) {
+    setStatus("Error: " + e, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runExecuteCode(useSliders = false, skipHistory = false) {
+  setStatus("Re-building B-Rep Solid in OpenCascade...");
+  let overrides = null;
+  if (useSliders) {
+    overrides = {};
+    document.querySelectorAll("[data-num-key]").forEach(inp => {
+      overrides[inp.getAttribute("data-num-key")] = parseFloat(inp.value);
+    });
+  }
+  try {
+    const res = await fetch("/api/execute_code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        part_name: document.getElementById("partName").value || "part",
+        prompt: document.getElementById("promptInput").value || "",
+        code: document.getElementById("codeBox").value || "",
+        override_params: overrides,
+        skip_diag_render: useSliders
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setStatus("Compile Error: " + (data.detail || "Failed"), true);
+      return;
+    }
+    updateUIWithResponse(data, false, skipHistory);
+    setStatus(`Live 3D B-Rep updated in ${Math.round(data.total_time_ms)} ms`);
+  } catch (e) {
+    setStatus("Error: " + e, true);
+  }
+}
+
+async function runChatEdit() {
+  const instr = document.getElementById("chatEditInput").value.trim();
+  if (!instr) return;
+  const btn = document.getElementById("chatEditBtn");
+  btn.disabled = true;
+  setStatus("Agent applying conversational edit & verifying B-Rep...");
+
+  try {
+    const res = await fetch("/api/chat_edit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        part_name: document.getElementById("partName").value || "part",
+        current_code: document.getElementById("codeBox").value || "",
+        instruction: instr,
+        prompt_context: document.getElementById("promptInput").value || ""
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setStatus("Edit Error: " + (data.detail || "Failed"), true);
+      return;
+    }
+    updateUIWithResponse(data, false, false);
+    document.getElementById("chatEditInput").value = "";
+    setStatus(`Applied edit (${data.selected_source}) in ${Math.round(data.total_time_ms)} ms`);
+  } catch (e) {
+    setStatus("Edit failed: " + e, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================================================================
+   6. DIRECT CAD FEATURE OPERATIONS (CLICK-ON-FACE OR GLOBAL DATUM)
+   ============================================================================ */
+let currentOpType = null;
+const OP_SCHEMAS = {
+  through_hole: { title: "+ Through Hole", fields: [{ k: "diameter", label: "Hole Diameter (mm)", val: 10.0 }] },
+  blind_hole: { title: "+ Blind Hole", fields: [{ k: "diameter", label: "Hole Diameter (mm)", val: 8.0 }, { k: "depth", label: "Depth (mm)", val: 10.0 }] },
+  counterbore_hole: { title: "+ Counterbore Hole", fields: [{ k: "hole_diameter", label: "Through Bore Ø (mm)", val: 6.6 }, { k: "cbore_diameter", label: "Counterbore Ø (mm)", val: 11.0 }, { k: "cbore_depth", label: "Counterbore Depth (mm)", val: 6.0 }] },
+  extrude_boss: { title: "+ Extrude Cylindrical Boss", fields: [{ k: "diameter", label: "Boss Diameter (mm)", val: 24.0 }, { k: "height", label: "Boss Height (mm)", val: 14.0 }] },
+  cut_pocket: { title: "+ Cut Rectangular Pocket", fields: [{ k: "width", label: "Pocket Width X (mm)", val: 24.0 }, { k: "length", label: "Pocket Length Y (mm)", val: 24.0 }, { k: "depth", label: "Pocket Depth (mm)", val: 6.0 }] },
+  polar_holes: { title: "+ Polar Bolt Circle Holes", fields: [{ k: "count", label: "Number of Holes", val: 6 }, { k: "hole_diameter", label: "Hole Ø (mm)", val: 6.0 }, { k: "bolt_circle_diameter", label: "Bolt Circle Ø (mm)", val: 60.0 }] },
+  rect_holes: { title: "+ Rectangular Hole Grid", fields: [{ k: "hole_diameter", label: "Hole Ø (mm)", val: 6.0 }, { k: "x_spacing", label: "Spacing X (mm)", val: 50.0 }, { k: "y_spacing", label: "Spacing Y (mm)", val: 40.0 }, { k: "nx", label: "Count X", val: 2 }, { k: "ny", label: "Count Y", val: 2 }] },
+  cut_slot: { title: "+ Cut Through Slot", fields: [{ k: "slot_width", label: "Slot Width (mm)", val: 8.0 }, { k: "slot_length", label: "Slot Length (mm)", val: 36.0 }, { k: "slot_depth", label: "Slot Depth (mm)", val: 10.0 }] },
+  fillet: { title: "+ Guarded Edge Fillet", fields: [{ k: "radius", label: "Fillet Radius (mm)", val: 2.5 }] },
+  chamfer: { title: "+ Guarded Edge Chamfer", fields: [{ k: "distance", label: "Chamfer Distance (mm)", val: 1.5 }] },
+  shell: { title: "+ Shell / Hollow Solid", fields: [{ k: "wall_thickness", label: "Wall Thickness (mm)", val: 3.0 }] }
+};
+
+function openOpModal(opType) {
+  currentOpType = opType;
+  const schema = OP_SCHEMAS[opType];
+  if (!schema) return;
+  document.getElementById("opConfigTitle").textContent = schema.title;
+  const container = document.getElementById("opInputsContainer");
+  container.innerHTML = "";
+  for (const f of schema.fields) {
+    const div = document.createElement("div");
+    div.innerHTML = `<label>${f.label}</label><input type="number" step="0.5" data-op-param="${f.k}" value="${f.val}" />`;
+    container.appendChild(div);
+  }
+  document.getElementById("opConfigPanel").style.display = "block";
+}
+
+async function submitDirectOp() {
+  if (!currentOpType) return;
+  const opParams = {};
+  document.querySelectorAll("[data-op-param]").forEach(inp => {
+    opParams[inp.getAttribute("data-op-param")] = parseFloat(inp.value);
+  });
+
+  let selFace = null;
+  if (selectedFaceIndex >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[selectedFaceIndex]) {
+    selFace = sceneData.face_groups[selectedFaceIndex];
+  }
+
+  setStatus(`Applying ${currentOpType} to 3D B-Rep...`);
+  try {
+    const res = await fetch("/api/direct_op", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        part_name: document.getElementById("partName").value || "part",
+        code: document.getElementById("codeBox").value || "",
+        op_type: currentOpType,
+        op_params: opParams,
+        selected_face: selFace
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      setStatus("Operation Warning: " + (data.detail || "Could not apply feature"), true);
+      return;
+    }
+    document.getElementById("opConfigPanel").style.display = "none";
+    updateUIWithResponse(data, false, false);
+    setStatus(`Added ${currentOpType} feature in ${Math.round(data.total_time_ms)} ms`);
+  } catch (e) {
+    setStatus("Operation failed: " + e, true);
+  }
+}
+
+/* ============================================================================
+   7. AI PROVIDER CONFIGURATION
+   ============================================================================ */
+const PROVIDER_PRESETS = {
+  pollinations_free: { url: "https://text.pollinations.ai/openai", model: "openai" },
+  ollama_local: { url: "http://127.0.0.1:11434/v1", model: "qwen2.5-coder:7b" },
+  gemini_free: { url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash" },
+  groq_free: { url: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
+  openrouter_free: { url: "https://openrouter.ai/api/v1", model: "qwen/qwen-2.5-coder-32b-instruct:free" },
+  openai_custom: { url: "https://api.openai.com/v1", model: "gpt-4o" }
+};
+
+function onProviderPresetChange() {
+  const p = document.getElementById("providerSelect").value;
+  if (PROVIDER_PRESETS[p]) {
+    document.getElementById("cfgBaseUrl").value = PROVIDER_PRESETS[p].url;
+    document.getElementById("cfgModel").value = PROVIDER_PRESETS[p].model;
+  }
+}
+
+async function saveBackendConfig() {
+  const provider = document.getElementById("providerSelect").value;
+  const baseUrl = document.getElementById("cfgBaseUrl").value;
+  const model = document.getElementById("cfgModel").value;
+  const apiKey = document.getElementById("cfgApiKey").value;
+  const res = await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: provider, base_url: baseUrl, model: model, api_key: apiKey })
+  });
+  const data = await res.json();
+  document.getElementById("activeModelPill").textContent = `${data.vlm_model} (${provider})`;
+  document.getElementById("ollamaHint").textContent = data.ollama_models && data.ollama_models.length
+    ? `Detected Local Ollama Models: ${data.ollama_models.join(", ")}`
+    : `Configured: ${data.vlm_model} @ ${data.vlm_base_url}`;
+}
+
+// Auto-generate initial 3D model on startup so the 3D viewport is immediately populated!
+window.addEventListener("DOMContentLoaded", () => {
+  runGenerate();
+});
+</script>
+</body>
+</html>

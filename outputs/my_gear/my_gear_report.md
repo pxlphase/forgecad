@@ -10,16 +10,16 @@
 | **Selected Backend / Template** | `parametric_compiler:spur_gear_with_keyway` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 5/5 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `1911.6 ms` |
+| **Total Pipeline Execution Time** | `2114.0 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
 | Agent | Role | Status | Time (ms) | Summary |
 | :--- | :--- | :---: | :---: | :--- |
-| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.7 | Extracted 2 standard note(s); modality=text_only |
+| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.2 | Extracted 2 standard note(s); modality=text_only |
 | `TopologyPlannerSubAgent` | CSG Feature Tree & Datum Architect | `SUCCESS` | 0.4 | Family=gears_and_power_transmission | Top RAG=spur_gear_with_keyway | +2 additive, -3 subtractive, 1 pattern(s) |
 | `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.5 | Synthesized 2 candidate program(s) (['parametric_compiler:spur_gear_with_keyway', 'parametric_compiler:flanged_pipe_coupling']) |
-| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 1175.1 | Winner parametric_compiler:spur_gear_with_keyway: CADTests=100% (5/5), faces=82, holes=1 |
+| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 1175.4 | Winner parametric_compiler:spur_gear_with_keyway: CADTests=100% (5/5), faces=82, holes=1 |
 | `CADFitOptimizationSubAgent` | Derivative-Free Continuous Parameter Optimizer | `SKIPPED` | 0.0 | Direct parametric match (no continuous shift required) |
 | `PoseCanonicalizerAndJudgeSubAgent` | Origin/Scale Canonicalizer & 24-Octahedral ICP Judge | `SUCCESS` | 0.0 | Canonicalized to center; Confidence=100.0% |
 

@@ -5,7 +5,7 @@
   "selected_source": "freeform_csg:compositional_solid",
   "internal_confidence_score": 100.0,
   "overall_hackathon_score": null,
-  "total_time_ms": 757.57,
+  "total_time_ms": 1027.58,
   "telemetry": {
     "total_subagent_calls": 6,
     "csg_plan": {
@@ -29,7 +29,7 @@
         "agent_name": "MetrologyAndStandardsSubAgent",
         "role": "2D CV Metrology & Engineering Standards KB",
         "status": "success",
-        "duration_ms": 0.29,
+        "duration_ms": 0.22,
         "summary": "Extracted 0 standard note(s); modality=text_only",
         "metrics": {
           "notes": 0
@@ -39,7 +39,7 @@
         "agent_name": "TopologyPlannerSubAgent",
         "role": "CSG Feature Tree & Datum Architect",
         "status": "success",
-        "duration_ms": 0.38,
+        "duration_ms": 0.37,
         "summary": "Family=pipe_manifolds | Top RAG=hex_flange_nut_spacer | +1 additive, -1 subtractive, 0 pattern(s)",
         "metrics": {
           "part_family": "pipe_manifolds",
@@ -54,7 +54,7 @@
         "agent_name": "ParametricSynthesisSubAgent",
         "role": "Multi-Candidate Parametric Code Synthesis",
         "status": "success",
-        "duration_ms": 0.48,
+        "duration_ms": 0.69,
         "summary": "Synthesized 2 candidate program(s) (['freeform_csg:compositional_solid', 'parametric_compiler:hex_flange_nut_spacer'])",
         "metrics": {
           "n_candidates": 2
@@ -64,7 +64,7 @@
         "agent_name": "BRepVerificationAndRepairSubAgent",
         "role": "OpenCascade Sandbox & Executable CADTests Critic",
         "status": "success",
-        "duration_ms": 124.42,
+        "duration_ms": 131.78,
         "summary": "Winner freeform_csg:compositional_solid: CADTests=100% (4/4), faces=11, holes=1",
         "metrics": {
           "pass_rate": 1.0,
@@ -1006,5 +1006,5 @@
   },
   "parameter_optimization": null,
   "hidden_target_similarity": null,
-  "code": "import cadquery as cq\n\nPARAMS = {\n    \"base_type\": 1.0,\n    \"dim_x_or_d\": 55.0,\n    \"dim_y\": 55.0,\n    \"height_z\": 45.0,\n    \"top_cone_d\": 30.25,\n    \"center_cut_d\": 19.25,\n    \"has_hex_cut\": 1.0,\n    \"has_square_pocket\": 0.0,\n    \"has_top_boss\": 0.0,\n    \"top_boss_d\": 27.5,\n    \"top_boss_h\": 27.0,\n    \"has_cross_hole\": 1.0,\n    \"cross_hole_d\": 15.75,\n    \"has_slot\": 0.0,\n    \"slot_width\": 12.1,\n    \"corner_hole_count\": 0.0,\n    \"corner_hole_d\": 5.5,\n    \"polar_hole_count\": 0.0,\n    \"fillet_radius\": 0.0,\n    \"chamfer_size\": 0.0\n}\n\ndef build(p=PARAMS):\n    btype = int(round(p.get(\"base_type\", 0.0)))\n    dx = p[\"dim_x_or_d\"]\n    dy = p[\"dim_y\"]\n    dz = p[\"height_z\"]\n\n    if btype == 1:\n        part = fc.cylinder(radius=dx / 2.0, height=dz, center=(0, 0, 0), centered=True)\n    elif btype == 2:\n        cone = cq.Solid.makeCone(dx / 2.0, p[\"top_cone_d\"] / 2.0, dz, cq.Vector(0, 0, -dz / 2.0), cq.Vector(0, 0, 1))\n        part = cq.Workplane(\"XY\").newObject([cone])\n    else:\n        part = fc.box(dx, dy, dz, center=(0, 0, 0))\n\n    if p.get(\"has_top_boss\", 0.0) > 0.5:\n        boss = fc.cylinder(\n            radius=p[\"top_boss_d\"] / 2.0,\n            height=p[\"top_boss_h\"],\n            center=(0.0, 0.0, dz / 2.0 + p[\"top_boss_h\"] / 2.0 - 0.5),\n            centered=True,\n        )\n        part = part.union(boss)\n\n    total_z = dz + (p[\"top_boss_h\"] if p.get(\"has_top_boss\", 0.0) > 0.5 else 0.0)\n\n    if p.get(\"has_hex_cut\", 0.0) > 0.5 and p.get(\"center_cut_d\", 0.0) > 0.2:\n        hex_cut = cq.Workplane(\"XY\").polygon(6, p[\"center_cut_d\"]).extrude(total_z + 4.0, both=True)\n        part = part.cut(hex_cut)\n    elif p.get(\"has_square_pocket\", 0.0) > 0.5 and p.get(\"center_cut_d\", 0.0) > 0.2:\n        sq_cut = fc.box(p[\"center_cut_d\"], p[\"center_cut_d\"], dz * 0.7, center=(0.0, 0.0, dz * 0.2))\n        part = part.cut(sq_cut)\n    elif p.get(\"center_cut_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(part, diameter=p[\"center_cut_d\"], center=(0, 0, 0), axis=(0, 0, 1))\n\n    if p.get(\"has_cross_hole\", 0.0) > 0.5 and p.get(\"cross_hole_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(part, diameter=p[\"cross_hole_d\"], center=(0, 0, 0), axis=(1, 0, 0))\n\n    if p.get(\"has_slot\", 0.0) > 0.5 and p.get(\"slot_width\", 0.0) > 0.2:\n        slot_box = fc.box(dx + 4.0, p[\"slot_width\"], dz * 0.5, center=(0.0, 0.0, dz * 0.3))\n        part = part.cut(slot_box)\n\n    if int(round(p.get(\"corner_hole_count\", 0.0))) >= 4 and btype == 0:\n        part = fc.rect_holes(\n            part,\n            hole_diameter=p[\"corner_hole_d\"],\n            x_spacing=dx * 0.72,\n            y_spacing=dy * 0.72,\n            nx=2,\n            ny=2,\n            center=(0, 0, 0),\n        )\n\n    if int(round(p.get(\"polar_hole_count\", 0.0))) >= 3:\n        part = fc.polar_holes(\n            part,\n            bolt_circle_diameter=dx * 0.68,\n            hole_diameter=p[\"corner_hole_d\"],\n            count=int(round(p[\"polar_hole_count\"])),\n            center=(0, 0, 0),\n        )\n\n    if p.get(\"fillet_radius\", 0.0) > 0.2:\n        part = part.edges(\"|Z\").fillet(p[\"fillet_radius\"])\n    elif p.get(\"chamfer_size\", 0.0) > 0.2:\n        part = part.edges(\">Z\").chamfer(p[\"chamfer_size\"])\n\n    return part\n\nresult = build(PARAMS)\n"
+  "code": "import cadquery as cq\n\nPARAMS = {\n    \"base_type\": 1.0,\n    \"dim_x_or_d\": 55.0,\n    \"dim_y\": 55.0,\n    \"height_z\": 45.0,\n    \"top_cone_d\": 30.25,\n    \"center_cut_d\": 19.25,\n    \"has_hex_cut\": 1.0,\n    \"has_square_pocket\": 0.0,\n    \"has_top_boss\": 0.0,\n    \"top_boss_d\": 27.5,\n    \"top_boss_h\": 27.0,\n    \"has_cross_hole\": 1.0,\n    \"cross_hole_d\": 15.75,\n    \"has_slot\": 0.0,\n    \"slot_width\": 12.1,\n    \"corner_hole_count\": 0.0,\n    \"corner_hole_d\": 5.5,\n    \"polar_hole_count\": 0.0,\n    \"fillet_radius\": 0.0,\n    \"chamfer_size\": 0.0\n}\n\ndef build(p=PARAMS):\n    btype = int(round(p.get(\"base_type\", 0.0)))\n    dx = p[\"dim_x_or_d\"]\n    dy = p[\"dim_y\"]\n    dz = p[\"height_z\"]\n\n    if btype == 1:\n        part = fc.cylinder(radius=dx / 2.0, height=dz, center=(0, 0, 0), centered=True)\n    elif btype == 2:\n        cone = cq.Solid.makeCone(dx / 2.0, p[\"top_cone_d\"] / 2.0, dz, cq.Vector(0, 0, -dz / 2.0), cq.Vector(0, 0, 1))\n        part = cq.Workplane(\"XY\").newObject([cone])\n    else:\n        part = fc.box(dx, dy, dz, center=(0, 0, 0))\n\n    if p.get(\"has_top_boss\", 0.0) > 0.5:\n        boss = fc.cylinder(\n            radius=p[\"top_boss_d\"] / 2.0,\n            height=p[\"top_boss_h\"] + 0.5,\n            center=(0.0, 0.0, dz / 2.0 + p[\"top_boss_h\"] / 2.0 - 0.25),\n            centered=True,\n        )\n        part = part.union(boss)\n\n    total_z = dz + (p[\"top_boss_h\"] if p.get(\"has_top_boss\", 0.0) > 0.5 else 0.0)\n\n    if p.get(\"has_hex_cut\", 0.0) > 0.5 and p.get(\"center_cut_d\", 0.0) > 0.2:\n        hex_cut = cq.Workplane(\"XY\").polygon(6, p[\"center_cut_d\"]).extrude(total_z + 4.0, both=True)\n        part = part.cut(hex_cut)\n    elif p.get(\"has_square_pocket\", 0.0) > 0.5 and p.get(\"center_cut_d\", 0.0) > 0.2:\n        sq_cut = fc.box(p[\"center_cut_d\"], p[\"center_cut_d\"], dz * 0.7, center=(0.0, 0.0, dz * 0.2))\n        part = part.cut(sq_cut)\n    elif p.get(\"center_cut_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(part, diameter=p[\"center_cut_d\"], center=(0, 0, 0), axis=(0, 0, 1))\n\n    if p.get(\"has_cross_hole\", 0.0) > 0.5 and p.get(\"cross_hole_d\", 0.0) > 0.2:\n        part = fc.cut_through_hole(part, diameter=p[\"cross_hole_d\"], center=(0, 0, 0), axis=(1, 0, 0))\n\n    if p.get(\"has_slot\", 0.0) > 0.5 and p.get(\"slot_width\", 0.0) > 0.2:\n        slot_box = fc.box(dx + 4.0, p[\"slot_width\"], dz * 0.5, center=(0.0, 0.0, dz * 0.3))\n        part = part.cut(slot_box)\n\n    if int(round(p.get(\"corner_hole_count\", 0.0))) >= 4 and btype == 0:\n        part = fc.rect_holes(\n            part,\n            hole_diameter=p[\"corner_hole_d\"],\n            x_spacing=dx * 0.76,\n            y_spacing=dy * 0.76,\n            nx=2,\n            ny=2,\n            center=(0, 0, 0),\n        )\n\n    if int(round(p.get(\"polar_hole_count\", 0.0))) >= 3:\n        part = fc.polar_holes(\n            part,\n            bolt_circle_diameter=min(dx, dy) * 0.68,\n            hole_diameter=p[\"corner_hole_d\"],\n            count=int(round(p[\"polar_hole_count\"])),\n            center=(0, 0, 0),\n        )\n\n    if p.get(\"fillet_radius\", 0.0) > 0.2:\n        part = part.edges(\"|Z\").fillet(p[\"fillet_radius\"])\n    elif p.get(\"chamfer_size\", 0.0) > 0.2:\n        part = part.edges(\">Z\").chamfer(p[\"chamfer_size\"])\n\n    return part\n\nresult = build(PARAMS)\n"
 }

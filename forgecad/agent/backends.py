@@ -1,18 +1,22 @@
-"""Hybrid Multi-Backend Model Interface (RTX 4060 Local Open-Weights + Cloud VLM APIs + Parametric Synthesizer).
+"""Hybrid Multi-Backend Model Interface (RTX 4060 Local Open-Weights + Free/Cloud VLM APIs + Parametric Synthesizer).
 
 Designed for maximum compatibility at the hackathon:
-1. `OpenAICompatibleBackend`: Works with OpenAI (`gpt-4o`, `o3`), Anthropic (via OpenRouter/proxy),
-   Google Gemini (via OpenAI-compat endpoint), local `vLLM`, or local `Ollama` (`qwen2.5-vl`, `deepseek-coder`).
-2. `LocalHFSpecialistBackend`: Runs open-weight CAD specialist checkpoints directly on a local GPU
+1. `FreeAndLocalLLMManager` (`free_llm_providers.py`): Multi-provider connector supporting
+   `pollinations_free` (zero API key), `ollama_local` (RTX 4060 8GB VRAM: `qwen2.5-coder:7b`,
+   `deepseek-coder-v2:16b-lite-instruct-q4_0`, `llama3.2-vision:11b`), `gemini_free`, `groq_free`,
+   `openrouter_free`, and `openai_custom`, with automatic B-Rep self-correction and conversational NL delta editing.
+2. `OpenAICompatibleBackend`: Works with OpenAI (`gpt-4o`, `o3`), Anthropic (via OpenRouter/proxy),
+   Google Gemini (via OpenAI-compat endpoint), local `vLLM`, or local `Ollama`.
+3. `LocalHFSpecialistBackend`: Runs open-weight CAD specialist checkpoints directly on a local GPU
    (including an 8GB VRAM RTX 4060 in FP16/BF16 or 4-bit NF4!):
    - `maksimko123/cadrille-rl` (2B Qwen2-VL: Image / PointCloud / Text -> CadQuery)
    - `kulibinai/cadevolve-rl1` (2B Qwen2-VL: Multi-view Image -> Full-operator CadQuery)
    - `kulibinai/cadreasoner` (Iterative visual discrepancy -> Edited CadQuery)
    - `AdityaJoglekar/Ortho2CAD` (Orthographic drawing -> CadQuery)
-3. `RuleBasedParametricBackend`: Deterministic natural-language & CV-metrology compiler that extracts
-   dimensions, hole counts, fastener standards, and part topology to instantiate and customize verified
-   parametric `CadQuery` scripts with zero external API latency.
-4. `HybridEnsembleBackend`: Runs all available backends in parallel and returns a diverse pool of
+4. `RuleBasedParametricBackend`: Deterministic natural-language & CV-metrology compiler that combines
+   the 26+ archetype `FreeformCSGCompiler` (with multi-clause compositional parsing) and the 18 industrial
+   parametric `RAGLibrary` templates with zero external API latency.
+5. `HybridEnsembleBackend`: Runs all available backends and returns a diverse pool of verified
    executable candidate scripts for the B-Rep sandbox and `CADFit` optimizer to score!
 """
 
@@ -23,10 +27,17 @@ import json
 import os
 from pathlib import Path
 import re
+import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
+from forgecad.agent.free_llm_providers import (
+    FreeAndLocalLLMManager,
+    apply_nl_delta_offline,
+    get_default_llm_manager,
+    normalize_cadquery_code,
+)
 from forgecad.agent.freeform_csg import FreeformCSGCompiler
 from forgecad.agent.rag_library import ParametricTemplate, RAGLibrary, get_default_rag_library
 from forgecad.agent.standards_kb import extract_engineering_standards
@@ -89,7 +100,7 @@ class RuleBasedParametricBackend(ModelBackend):
 
     Parses numeric dimensions, engineering standards (ISO/NEMA/Bearings), hole counts, and
     geometric feature keywords from the prompt and/or CV metrology report, selects the best
-    structural template from `RAGLibrary`, and customizes its `PARAMS` and feature operations.
+    structural template from `RAGLibrary` or `FreeformCSGCompiler`, and customizes its `PARAMS`.
     """
 
     name: str = "parametric_compiler"
@@ -350,7 +361,7 @@ class RuleBasedParametricBackend(ModelBackend):
             ff_tag, ff_code = self.freeform.compile(prompt)
             results.append((ff_tag, ff_code))
 
-        return results[:max(n_candidates, 1)]
+        return results[: max(n_candidates, 1)]
 
     def refine_candidate(
         self,
@@ -372,7 +383,6 @@ class RuleBasedParametricBackend(ModelBackend):
             if ax > 1e-3 and ay > 1e-3 and az > 1e-3:
                 sx, sy, sz = ex / ax, ey / ay, ez / az
                 if abs(sx - sy) < 0.05 and abs(sy - sz) < 0.05:
-                    # Uniform scale adjustment
                     return code + f"\nresult = cq.Workplane('XY').newObject([result.val().scale({sx:.6f})])\n"
         return None
 
@@ -394,6 +404,7 @@ class OpenAICompatibleBackend(ModelBackend):
             or os.environ.get("OPENAI_API_KEY")
             or os.environ.get("OPENROUTER_API_KEY")
             or os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GROQ_API_KEY")
         )
         self.base_url = (
             base_url
@@ -401,7 +412,15 @@ class OpenAICompatibleBackend(ModelBackend):
             or (
                 "https://openrouter.ai/api/v1"
                 if os.environ.get("OPENROUTER_API_KEY") and not os.environ.get("OPENAI_API_KEY")
-                else "https://api.openai.com/v1"
+                else (
+                    "https://generativelanguage.googleapis.com/v1beta/openai"
+                    if os.environ.get("GEMINI_API_KEY") and not os.environ.get("OPENAI_API_KEY")
+                    else (
+                        "https://api.groq.com/openai/v1"
+                        if os.environ.get("GROQ_API_KEY") and not os.environ.get("OPENAI_API_KEY")
+                        else "https://api.openai.com/v1"
+                    )
+                )
             )
         )
         self.model = model or os.environ.get("FORGECAD_MODEL", "gpt-4o")
@@ -415,15 +434,16 @@ class OpenAICompatibleBackend(ModelBackend):
 
     @staticmethod
     def _extract_code(text: str) -> str:
-        m = re.search(r"```(?:python)?\s*(.*?)```", text, flags=re.DOTALL)
-        if m:
-            return m.group(1).strip()
-        return text.strip()
+        return normalize_cadquery_code(text)
 
     def _chat(self, user_content: List[Dict[str, Any]], temperature: float = 0.2) -> Optional[str]:
         if not self.is_available():
             return None
-        headers = {"Content-Type": "application/json"}
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "ForgeCAD/2.0",
+        }
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         payload = {
@@ -434,15 +454,28 @@ class OpenAICompatibleBackend(ModelBackend):
                 {"role": "user", "content": user_content},
             ],
         }
+        url = f"{self.base_url.rstrip('/')}/chat/completions"
         try:
-            with httpx.Client(timeout=45.0) as client:
-                resp = client.post(f"{self.base_url.rstrip('/')}/chat/completions", headers=headers, json=payload)
-                resp.raise_for_status()
-                data = resp.json()
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30.0) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
                 raw = data["choices"][0]["message"]["content"]
                 return self._extract_code(raw)
         except Exception:
-            return None
+            try:
+                with httpx.Client(timeout=30.0) as client:
+                    resp = client.post(url, headers=headers, json=payload)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    raw = data["choices"][0]["message"]["content"]
+                    return self._extract_code(raw)
+            except Exception:
+                return None
 
     def generate_candidates(
         self,
@@ -600,7 +633,7 @@ class LocalHFSpecialistBackend(ModelBackend):
 
 
 class HybridEnsembleBackend(ModelBackend):
-    """Combines Frontier VLM API + Local GPU Specialist + Deterministic Parametric Compiler."""
+    """Combines Multi-Provider Free/Local LLM Manager + Frontier VLM API + Local GPU Specialist + Deterministic Parametric Compiler."""
 
     name: str = "hybrid_ensemble"
 
@@ -609,10 +642,44 @@ class HybridEnsembleBackend(ModelBackend):
         vlm_backend: Optional[OpenAICompatibleBackend] = None,
         hf_backend: Optional[LocalHFSpecialistBackend] = None,
         rule_backend: Optional[RuleBasedParametricBackend] = None,
+        llm_manager: Optional[FreeAndLocalLLMManager] = None,
     ) -> None:
         self.vlm = vlm_backend or OpenAICompatibleBackend()
         self.hf = hf_backend or LocalHFSpecialistBackend()
         self.rule = rule_backend or RuleBasedParametricBackend()
+        self.llm_manager = llm_manager or get_default_llm_manager()
+
+    def generate_with_self_correction(
+        self,
+        prompt: str,
+        rag_context: str = "",
+        standards_notes: Optional[List[str]] = None,
+        max_attempts: int = 3,
+        image_path: Optional[Path] = None,
+    ) -> Optional[Tuple[str, str, List[str]]]:
+        """Generate a verified CadQuery script via `FreeAndLocalLLMManager` with B-Rep self-correction."""
+        return self.llm_manager.generate_with_self_correction(
+            prompt=prompt,
+            rag_context=rag_context,
+            standards_notes=standards_notes,
+            max_attempts=max_attempts,
+            image_path=image_path,
+        )
+
+    def chat_edit_cad_code(
+        self,
+        current_code: str,
+        instruction: str,
+        prompt_context: str = "",
+        prefer_llm: bool = False,
+    ) -> Tuple[str, str, List[str]]:
+        """Edit an existing parametric CadQuery script using `FreeAndLocalLLMManager` + `apply_nl_delta_offline`."""
+        return self.llm_manager.chat_edit_cad_code(
+            current_code=current_code,
+            instruction=instruction,
+            prompt_context=prompt_context,
+            prefer_llm=prefer_llm,
+        )
 
     def generate_candidates(
         self,
@@ -625,7 +692,19 @@ class HybridEnsembleBackend(ModelBackend):
     ) -> List[Tuple[str, str]]:
         candidates: List[Tuple[str, str]] = []
 
-        # 1. Local GPU Specialist (if enabled and GPU present)
+        # 1. Always generate deterministic Parametric Compiler candidates (26+ FreeformCSGCompiler archetypes
+        #    + 18 industrial RAG templates) so the ensemble has an instant, verified baseline!
+        rule_cands = self.rule.generate_candidates(
+            prompt=prompt,
+            image_path=image_path,
+            metrology=metrology,
+            rag_context=rag_context,
+            standards_notes=standards_notes,
+            n_candidates=max(1, n_candidates),
+        )
+        candidates.extend(rule_cands)
+
+        # 2. Local GPU Specialist (if enabled and GPU present)
         if self.hf.is_available():
             candidates.extend(
                 self.hf.generate_candidates(
@@ -638,33 +717,36 @@ class HybridEnsembleBackend(ModelBackend):
                 )
             )
 
-        # 2. Frontier VLM API (if API key or local vLLM/Ollama endpoint configured)
-        if self.vlm.is_available():
-            candidates.extend(
-                self.vlm.generate_candidates(
-                    prompt=prompt,
-                    image_path=image_path,
-                    metrology=metrology,
-                    rag_context=rag_context,
-                    standards_notes=standards_notes,
-                    n_candidates=max(1, n_candidates - 1),
-                )
+        # 3. Free/Local LLM Manager with Self-Correction (if local Ollama, API key, or FORGECAD_ENABLE_FREE_LLM=1)
+        use_free_llm = (
+            os.environ.get("FORGECAD_ENABLE_FREE_LLM", "0") == "1"
+            or (self.llm_manager.provider_id != "pollinations_free" and self.llm_manager.is_provider_ready())
+        )
+        if use_free_llm:
+            sc_res = self.llm_manager.generate_with_self_correction(
+                prompt=prompt,
+                rag_context=rag_context,
+                standards_notes=standards_notes,
+                max_attempts=2,
+                image_path=image_path,
             )
+            if sc_res is not None:
+                sc_tag, sc_code, _ = sc_res
+                candidates.insert(0, (f"self_correcting_llm:{sc_tag}", sc_code))
 
-        # 3. Always include deterministic Parametric Compiler candidates so the ensemble has
-        # a guaranteed-valid, parameter-tunable baseline even offline!
-        remaining = max(1, n_candidates - len(candidates))
-        candidates.extend(
-            self.rule.generate_candidates(
+        # 4. Frontier VLM API (if API key or local vLLM endpoint configured and not already run above)
+        elif self.vlm.is_available():
+            vlm_cands = self.vlm.generate_candidates(
                 prompt=prompt,
                 image_path=image_path,
                 metrology=metrology,
                 rag_context=rag_context,
                 standards_notes=standards_notes,
-                n_candidates=remaining,
+                n_candidates=1,
             )
-        )
-        return candidates
+            candidates = vlm_cands + candidates
+
+        return candidates[: max(n_candidates, len(candidates))]
 
     def refine_candidate(
         self,
@@ -684,10 +766,17 @@ class HybridEnsembleBackend(ModelBackend):
             )
             if refined:
                 return refined
-        return self.rule.refine_candidate(
+        det_refined = self.rule.refine_candidate(
             code=code,
             prompt=prompt,
             feedback_text=feedback_text,
             diagnostic_sheet_path=diagnostic_sheet_path,
             target_image_path=target_image_path,
         )
+        if det_refined:
+            return det_refined
+        # Also attempt offline NL delta repair if prompt specifies dimensions/holes missing from candidate
+        _, delta_code, delta_logs = apply_nl_delta_offline(code, prompt)
+        if delta_code != code and not any("Preserved last valid" in lg for lg in delta_logs):
+            return delta_code
+        return None

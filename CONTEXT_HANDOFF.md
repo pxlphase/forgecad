@@ -140,12 +140,31 @@ Every call to `ForgeCADOrchestrator.run(req)` coordinates 6 specialized sub-agen
 
 ---
 
-## 7. Ready-to-Copy Prompt for Starting a New LLM Thread
+## 7. ForgeCAD Studio v2.0 — Interactive 3D WebGL CAD Workstation & Free/Local LLM Connector
+
+- **`forgecad/kernel/brep_tessellator.py` (`extract_interactive_3d_scene`)**:
+  - Tessellates any `cq.Workplane` or `cq.Shape` using `BRepMesh_IncrementalMesh` and `BRepAdaptor_Curve`, extracting:
+    - Per-face triangle ranges (`face_groups` + `face_ids_per_triangle`) with `face_id` (`Face_0..Face_N`), `geom_type` (`PLANE`, `CYLINDER`, `CONE`, `SPHERE`, `TORUS`, `BSPLINE`), surface area, 3D centroid, outward normal, cylinder diameter, and internal-hole classification.
+    - Crisp 3D B-Rep edge polylines (`edge_segments` + `edges_meta`) for sharp CAD feature-edge rendering.
+- **`forgecad/kernel/direct_ops.py` (`apply_direct_cad_operation`)**:
+  - Applies 11 SolidWorks/FreeCAD-style interactive CAD feature operations (`through_hole`, `blind_hole`, `counterbore_hole`, `extrude_boss`, `cut_pocket`, `polar_holes`, `rect_holes`, `cut_slot`, `fillet`, `chamfer`, `shell`) either at a clicked 3D B-Rep face's `(center, normal)` or global datum, automatically injecting `feat{N}_*` parameters into `PARAMS` and verifying compilation in `execute_cad_script`.
+- **`forgecad/agent/free_llm_providers.py` (`FreeAndLocalLLMManager` + `apply_nl_delta_offline`)**:
+  - Connects 6 zero-cost / local / custom OpenAI-compatible providers (`pollinations_free`, `ollama_local` with `detect_ollama_models()` for RTX 4060 `qwen2.5-coder:7b` / `deepseek-coder-v2` / `llama3.2-vision:11b`, `gemini_free`, `groq_free`, `openrouter_free`, `openai_custom`).
+  - Runs multi-round B-Rep self-correction (`generate_with_self_correction`) and conversational iterative CAD editing (`chat_edit_cad_code`).
+- **`forgecad/agent/freeform_csg.py` (`FreeformCSGCompiler`)**:
+  - 26 parametric CSG archetypes + multi-clause compositional parser (`_parse_multi_clause_spec`) supporting arbitrary combinations of base solids, raised bosses, central/corner/polar/cross holes, slots, shells, fillets, and chamfers.
+- **`forgecad/app/studio_ui.html` & `forgecad/app/server.py`**:
+  - Zero-dependency hardware-accelerated WebGL 3D CAD Viewport (`Orbit`, `Pan`, `Zoom`, `Iso/Front/Back/Top/Bottom/Left/Right/Fit` presets, 4 render modes, real-time `Cut X/Y/Z` fragment-shader cross-section slicing plane, CPU raycast 3D Face Picker, debounced `PARAMS` sliders, 11 Direct CAD Feature tools, Conversational Live Edit bar, Undo/Redo history stack, and 4-tab bottom dock).
+
+---
+
+## 8. Ready-to-Copy Prompt for Starting a New LLM Thread
 
 Copy and paste the block below when starting a new chat in any LLM:
 
 ```markdown
-I am working on **ForgeCAD** (`https://github.com/pxlphase/forgecad`), a hybrid multi-agent Prompt & Image-to-CAD system built in Python (`CadQuery 2.8.0` / `OpenCascade`, `trimesh`, `manifold3d`, `OpenCV`, `FastAPI`) for the Sphere Forge #1 Agentic CAD Hackathon.
-I have attached `CONTEXT_HANDOFF.md` which documents our exact directory structure, 6-subagent pipeline (`forgecad/agent/subagents.py`), hardened B-Rep kernel (`forgecad/kernel/safe_cq.py`), 18 parametric templates (`forgecad/agent/rag_library.py`), engineering standards KB (`forgecad/agent/standards_kb.py`), and multi-regime geometric similarity scorer (`forgecad/eval/metrics.py`).
+I am working on **ForgeCAD Studio v2.0** (`https://github.com/pxlphase/forgecad`), a hybrid multi-agent Prompt & Image-to-CAD workstation built in Python (`CadQuery 2.8.0` / `OpenCascade`, `trimesh`, `manifold3d`, `OpenCV`, `FastAPI`, custom WebGL 3D CAD viewport) for the Sphere Forge #1 Agentic CAD Hackathon.
+I have attached `CONTEXT_HANDOFF.md` which documents our exact directory structure, 6-subagent pipeline (`forgecad/agent/subagents.py`), hardened B-Rep kernel (`forgecad/kernel/safe_cq.py`), 3D B-Rep WebGL tessellator (`forgecad/kernel/brep_tessellator.py`), 11 direct CAD operations (`forgecad/kernel/direct_ops.py`), free/local LLM self-correcting connector (`forgecad/agent/free_llm_providers.py`), 26 freeform CSG archetypes (`forgecad/agent/freeform_csg.py`), and 18 industrial RAG templates (`forgecad/agent/rag_library.py`).
 Please read `CONTEXT_HANDOFF.md` carefully and preserve all architectural conventions (`PARAMS = {...}` + `def build(p=PARAMS): ...` + `fc` global-coordinate helpers + `BRepCheck_Analyzer` validation). My next task is: [DESCRIBE NEXT TASK HERE]
 ```
+
