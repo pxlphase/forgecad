@@ -10,13 +10,13 @@
 | **Selected Backend / Template** | `nl_delta_offline` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 5/5 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `1707.7 ms` |
+| **Total Pipeline Execution Time** | `1701.1 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
 | Agent | Role | Status | Time (ms) | Summary |
 | :--- | :--- | :---: | :---: | :--- |
-| `ForgeCADOrchestrator` | End-to-End Multimodal CAD Pipeline | `SUCCESS` | 1707.7 | Selected `nl_delta_offline` |
+| `ForgeCADOrchestrator` | End-to-End Multimodal CAD Pipeline | `SUCCESS` | 1701.1 | Selected `nl_delta_offline` |
 
 ## 3. CSG Feature Decomposition Plan
 

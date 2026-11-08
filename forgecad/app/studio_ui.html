@@ -368,6 +368,90 @@
     transition: 0.12s;
   }
   .op-btn:hover { border-color: var(--accent); background: var(--panel-hover); color: var(--accent); }
+  .op-btn-highlight {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.10);
+    color: #fcd34d;
+  }
+  .op-btn-highlight:hover {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.22);
+    color: #fff;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .quick-chip {
+    background: #131d33;
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .quick-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .vp-toast {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--accent);
+    color: #f8fafc;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+    display: none;
+    z-index: 20;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 15, 0.78);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-card {
+    background: #0d1424;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: min(860px, 94vw);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .modal-header {
+    padding: 12px 16px;
+    background: #090e1a;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
 
   table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -381,11 +465,12 @@
 <!-- TOP HEADER BAR -->
 <header>
   <div class="brand">
-    <h1>FORGECAD STUDIO v2.0</h1>
-    <span class="pill">Interactive 3D B-Rep Viewport</span>
+    <h1>FORGECAD STUDIO v2.1</h1>
+    <span class="pill">Interactive 3D B-Rep &amp; Face Engraving</span>
     <span class="pill pill-green" id="activeModelPill">Free Cloud LLM + Compositional CSG Active</span>
   </div>
   <div class="top-actions">
+    <button class="btn-top" style="border-color:#a855f7;color:#d8b4fe;" onclick="openModelHubModal()">&#11015; 2026 Models &amp; Weights (Free + Gated HF)</button>
     <button class="btn-top" id="undoBtn" onclick="undoHistory()" disabled title="Undo Last Edit">&#8630; Undo</button>
     <button class="btn-top" id="redoBtn" onclick="redoHistory()" disabled title="Redo Edit">&#8631; Redo</button>
     <a class="btn-top btn-dl" id="dlStep" href="#" download style="display:none;">&#11015; .STEP</a>
@@ -442,10 +527,10 @@
       </select>
 
       <label for="partName">Part Identifier</label>
-      <input type="text" id="partName" value="spur_gear_keyway" />
+      <input type="text" id="partName" value="compound_boss_block" />
 
       <label for="promptInput">Natural Language Prompt (Describe Any Shape!)</label>
-      <textarea id="promptInput" placeholder="Describe any 3D object, dimensions, holes, bosses, legs, lobes, slots, or fillets...">Design a spur gear with module 2, 18 teeth, face width 12 mm, hub diameter 24 mm, total height 22 mm, central bore diameter 12 mm, and a DIN 6885 keyway slot.</textarea>
+      <textarea id="promptInput" placeholder="Describe any 3D object, dimensions, holes, bosses, legs, lobes, slots, or fillets...">Create a box 100 x 80 x 16 mm with a cylinder of diameter 46 mm and height 28 mm on top, a 20 mm hole through the center, 4 corner holes of 8 mm, and a 4 mm fillet.</textarea>
 
       <label for="imageInput">Optional Reference Image / Orthographic Drawing</label>
       <input type="file" id="imageInput" accept="image/*" style="font-size:11.5px;color:var(--muted);" />
@@ -458,12 +543,19 @@
     <!-- 2. CONVERSATIONAL ITERATIVE EDITING ("CURSOR FOR CAD") -->
     <div class="section-box">
       <div class="section-title">
-        <span>2. Conversational Live Edit (Modify Current Part)</span>
+        <span>2. Conversational Live Edit (Any Feature / Face)</span>
       </div>
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">
-        Tell the agent how to modify the current 3D object on screen (self-corrects automatically):
+        Click a 3D face (or choose a target face on the right) and tell the agent how to modify the part — supports <b>3D text engraving/embossing</b>, holes, bosses, pockets, and dimensions:
       </div>
-      <textarea id="chatEditInput" style="min-height:62px;" placeholder="e.g. 'Make bore_diameter 18 mm and add 4 polar holes of 5 mm on a 30 mm bolt circle' or 'Add a 20 mm cylindrical boss on top'"></textarea>
+      <textarea id="chatEditInput" style="min-height:62px;" placeholder="e.g. 'Engrave word FORGE on top face' or 'Engrave HAMTA on front face' or 'Drill a 10mm hole on this face'" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();runChatEdit();}"></textarea>
+      <div class="chip-row">
+        <span class="quick-chip" onclick="quickChatEdit('Engrave word FORGE on top face')">Aa Engrave "FORGE" (Top)</span>
+        <span class="quick-chip" onclick="quickChatEdit('Engrave word HAMTA on front face')">Aa Engrave "HAMTA" (Front)</span>
+        <span class="quick-chip" onclick="quickChatEdit('Emboss text V2 on top face')">Aa Emboss "V2" (Raised)</span>
+        <span class="quick-chip" onclick="quickChatEdit('Add 4 polar holes of 6 mm on a 60 mm bolt circle')">&#8853; 4 Polar Holes</span>
+        <span class="quick-chip" onclick="quickChatEdit('Add a 22 mm cylindrical boss of height 14 mm on top')">&#9650; Top Boss</span>
+      </div>
       <button class="btn-chat" id="chatEditBtn" onclick="runChatEdit()">
         &#10024; Apply Agent Edit to Current 3D Model
       </button>
@@ -472,15 +564,17 @@
     <!-- 3. FREE & LOCAL AI MODEL CONNECTOR -->
     <div class="section-box">
       <div class="section-title">
-        <span>3. AI Model Provider (Free Cloud &amp; RTX 4060 Local)</span>
+        <span>3. AI Model Provider (2026 Free &amp; Local GPU)</span>
+        <button class="btn-top" style="padding:2px 7px;font-size:10.5px;" onclick="openModelHubModal()">Weight Downloader</button>
       </div>
       <label for="providerSelect">Select Active LLM / VLM Provider</label>
       <select id="providerSelect" onchange="onProviderPresetChange()">
-        <option value="pollinations_free">Free Cloud LLM (Zero API Key — Pollinations / OpenAI / Qwen)</option>
-        <option value="ollama_local">Local RTX 4060 Ollama (http://127.0.0.1:11434 — Zero Cost)</option>
+        <option value="pollinations_free">Free Cloud LLM (Zero API Key — Pollinations openai-fast / Qwen)</option>
+        <option value="ollama_local">Local RTX 4060 Ollama (Qwen3-8B / DeepSeek-R1-8B / Qwen2.5-Coder)</option>
+        <option value="huggingface_free">Hugging Face Serverless / Local Weights (Zero-To-CAD / Gemma-3)</option>
         <option value="gemini_free">Google Gemini Free Tier (gemini-2.5-flash)</option>
         <option value="groq_free">Groq Free Tier (llama-3.3-70b-versatile — 500 tok/s)</option>
-        <option value="openrouter_free">OpenRouter Free Models (qwen-2.5-coder-32b:free)</option>
+        <option value="openrouter_free">OpenRouter Free Models (qwen3-coder / deepseek-r1:free)</option>
         <option value="openai_custom">Custom OpenAI-Compatible Endpoint</option>
       </select>
 
@@ -488,10 +582,10 @@
       <input type="text" id="cfgBaseUrl" value="https://text.pollinations.ai/openai" />
 
       <label for="cfgModel">Model ID</label>
-      <input type="text" id="cfgModel" value="openai" />
+      <input type="text" id="cfgModel" value="openai-fast" />
 
-      <label for="cfgApiKey">API Key (Not Required for Free Pollinations or Local Ollama)</label>
-      <input type="password" id="cfgApiKey" placeholder="Leave blank for Pollinations / Ollama, or paste key..." />
+      <label for="cfgApiKey">API Key / HF Token (Optional for Pollinations &amp; Ollama; Required for Gated HF)</label>
+      <input type="password" id="cfgApiKey" placeholder="Leave blank for Pollinations / Ollama, or paste API key / hf_..." />
 
       <button class="btn-top" style="width:100%;margin-top:8px;justify-content:center;" onclick="saveBackendConfig()">
         Connect / Switch AI Model
@@ -505,6 +599,7 @@
   <div class="center-col">
     <div class="viewport-wrap" id="viewportWrap">
       <canvas id="glCanvas"></canvas>
+      <div class="vp-toast" id="vpToast">Synthesizing 3D B-Rep...</div>
 
       <!-- TOP FLOATING CAMERA & RENDER MODE TOOLBAR -->
       <div class="vp-toolbar-top">
@@ -526,7 +621,7 @@
           <button class="vp-btn" id="mode_topology" onclick="setRenderMode('topology')">B-Rep Face Types</button>
           <button class="vp-btn" id="mode_xray" onclick="setRenderMode('xray')">X-Ray Internal</button>
           <button class="vp-btn" id="mode_wire" onclick="setRenderMode('wire')">Wireframe</button>
-          <button class="vp-btn" id="btnGrid" class="active" onclick="toggleGrid()">Grid</button>
+          <button class="vp-btn active" id="btnGrid" onclick="toggleGrid()">Grid</button>
           <button class="vp-btn" id="btnSpin" onclick="toggleSpin()">Spin</button>
         </div>
 
@@ -545,7 +640,7 @@
       <!-- BOTTOM FLOATING HUD: FACE PICKER + BBOX DIMENSIONS -->
       <div class="vp-hud-bottom">
         <div class="hud-card" id="faceHud">
-          <b>3D Face Picker:</b> Click any surface on the 3D object to inspect its B-Rep geometry or drill/extrude directly on that face.
+          <b>3D Face Picker:</b> Click any surface on the 3D object to select it for <b>Text Engraving</b>, <b>Drilling Holes</b>, or <b>Extruding Bosses</b>.
         </div>
         <div class="hud-card" id="bboxHud">
           <b>BBox:</b> - &times; - &times; - mm | <b>Vol:</b> - mm&sup3;
@@ -554,7 +649,7 @@
     </div>
 
     <!-- BOTTOM TABBED DOCK -->
-    <div class="bottom-dock">
+    <div class="bottom-dock" id="bottomDock">
       <div class="dock-tabs">
         <div class="tab-group">
           <button class="dock-tab active" id="tabBtn_code" onclick="switchDockTab('code')">Parametric CadQuery Python Code (Live Editable)</button>
@@ -562,11 +657,12 @@
           <button class="dock-tab" id="tabBtn_faces" onclick="switchDockTab('faces')">B-Rep Faces &amp; Cylindrical Holes Table</button>
           <button class="dock-tab" id="tabBtn_telemetry" onclick="switchDockTab('telemetry')">6-SubAgent Telemetry &amp; CADTests</button>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span id="statusBanner" style="font-size:12px;color:var(--accent);">Ready</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="statusBanner" style="font-size:12px;color:var(--accent);font-weight:600;">Ready</span>
           <button class="btn-top" style="background:#0284c7;color:#fff;border:none;" onclick="runExecuteCode(false)">
             &#9654; Run Edited Python Code (Ctrl+Enter)
           </button>
+          <button class="btn-top" id="dockToggleBtn" onclick="toggleBottomDock()" title="Minimize / Expand Bottom Dock">&#9662;</button>
         </div>
       </div>
 
@@ -605,31 +701,30 @@
   <!-- RIGHT SIDEBAR: REAL-TIME DIMENSION SLIDERS & DIRECT CAD OPERATIONS -->
   <div class="sidebar-right">
 
-    <!-- 1. REAL-TIME PARAMETRIC DIMENSION SLIDERS -->
-    <div class="section-box">
-      <div class="section-title">
-        <span>Real-Time Parametric Sliders (PARAMS)</span>
-        <span style="font-size:10.5px;color:var(--green);">Live 3D Sync</span>
-      </div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
-        Drag any slider or type a value — the 3D B-Rep solid rebuilds in real time while preserving your camera angle:
-      </div>
-      <div id="slidersContainer">
-        <div style="color:var(--muted);font-size:12px;">Synthesizing initial 3D model...</div>
-      </div>
-    </div>
-
-    <!-- 2. SOLIDWORKS / FREECAD STYLE DIRECT FEATURE OPERATIONS -->
+    <!-- 1. SOLIDWORKS / FREECAD STYLE DIRECT FEATURE OPERATIONS & TARGET FACE SELECTOR -->
     <div class="section-box">
       <div class="section-title">
         <span>Direct CAD Feature Operations</span>
-        <span id="selectedFaceBadge" class="pill">Global / Top Face</span>
+        <span id="selectedFaceBadge" class="pill">Top Face (+Z)</span>
       </div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
-        Click a face in the 3D viewport (or use default datum) and click an operation below to stack features onto your part:
+
+      <label for="targetFaceSelect" style="margin-top:2px;">Target Surface / Face (Click 3D Object or Choose Datum)</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <select id="targetFaceSelect" onchange="onTargetFaceSelectChange()">
+          <option value="auto">Auto (Clicked 3D Face or Top +Z)</option>
+          <option value="top">Top Face (+Z)</option>
+          <option value="front">Front Face (-Y)</option>
+          <option value="back">Back Face (+Y)</option>
+          <option value="left">Left Face (-X)</option>
+          <option value="right">Right Face (+X)</option>
+          <option value="bottom">Bottom Face (-Z)</option>
+        </select>
+        <button class="btn-top" onclick="selectFaceByIndex(-1)" title="Clear Clicked 3D Face">Reset</button>
       </div>
 
       <div class="op-grid">
+        <button class="op-btn op-btn-highlight" onclick="openOpModal('engrave_text')"><b>Aa</b> + Engrave Text (Cut)</button>
+        <button class="op-btn op-btn-highlight" onclick="openOpModal('emboss_text')"><b>Aa</b> + Emboss Text (Raised)</button>
         <button class="op-btn" onclick="openOpModal('through_hole')">&#8857; + Through Hole</button>
         <button class="op-btn" onclick="openOpModal('blind_hole')">&#9678; + Blind Hole</button>
         <button class="op-btn" onclick="openOpModal('counterbore_hole')">&#10687; + Counterbore</button>
@@ -648,9 +743,23 @@
         <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;" id="opConfigTitle">Configure Feature</div>
         <div id="opInputsContainer"></div>
         <div style="display:flex;gap:6px;margin-top:8px;">
-          <button class="btn-main" style="margin-top:0;padding:7px;" onclick="submitDirectOp()">Apply Feature to 3D Part</button>
+          <button class="btn-main" id="applyOpBtn" style="margin-top:0;padding:7px;" onclick="submitDirectOp()">Apply Feature to 3D Part</button>
           <button class="btn-top" onclick="document.getElementById('opConfigPanel').style.display='none'">Cancel</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 2. REAL-TIME PARAMETRIC DIMENSION SLIDERS -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>Real-Time Parametric Sliders (PARAMS)</span>
+        <span style="font-size:10.5px;color:var(--green);">Live 3D Sync</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+        Drag any slider or type a value — the 3D B-Rep solid rebuilds in real time while preserving your camera angle:
+      </div>
+      <div id="slidersContainer">
+        <div style="color:var(--muted);font-size:12px;">Synthesizing initial 3D model...</div>
       </div>
     </div>
 
@@ -665,6 +774,49 @@
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- 2025/2026 MODEL HUB & WEIGHT DOWNLOADER MODAL -->
+<div class="modal-backdrop" id="modelHubModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <b style="font-size:14px;color:var(--accent);">2025/2026 CAD &amp; Vision Model Hub — Local Weight Downloader</b>
+        <div style="font-size:11px;color:var(--muted);">Pull local RTX 4060 (8GB VRAM) Ollama models or download specialized Hugging Face CAD weights (including Gated models).</div>
+      </div>
+      <button class="btn-top" onclick="closeModelHubModal()">&#10005; Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-box" style="padding:10px;">
+        <label for="hubHfToken" style="margin-top:0;">Hugging Face Access Token (<code>HF_TOKEN</code> — Optional for public CAD models, Required for Gated Gemma-3 / Llama-3.2-Vision)</label>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="hubHfToken" placeholder="hf_... (Paste token from https://huggingface.co/settings/tokens for gated models)" />
+          <button class="btn-top" onclick="saveHfTokenOnly()">Save Token</button>
+        </div>
+        <div id="downloadStatusBox" style="margin-top:8px;font-size:12px;color:var(--green);display:none;"></div>
+      </div>
+
+      <div>
+        <div class="section-title"><span>A. Local RTX 4060 (8GB VRAM) Ollama Models (1-Click Pull)</span></div>
+        <table>
+          <thead>
+            <tr><th>Model Tag</th><th>VRAM</th><th>Specialty</th><th>Action</th></tr>
+          </thead>
+          <tbody id="ollamaCatalogBody"></tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="section-title"><span>B. Specialized 2025/2026 Hugging Face CAD &amp; VLM Weights (Direct Snapshot Download)</span></div>
+        <table>
+          <thead>
+            <tr><th>Hugging Face Repo ID</th><th>VRAM</th><th>Access</th><th>Description</th><th>Action</th></tr>
+          </thead>
+          <tbody id="hfCatalogBody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1330,15 +1482,52 @@ canvas.addEventListener("wheel", e => {
 function selectFaceByIndex(idx) {
   selectedFaceIndex = idx;
   const badge = document.getElementById("selectedFaceBadge");
+  const selEl = document.getElementById("targetFaceSelect");
   if (idx >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[idx]) {
     const fg = sceneData.face_groups[idx];
-    badge.textContent = `${fg.face_id} (${fg.geom_type})`;
+    if (selEl) selEl.value = "auto";
+    badge.textContent = `Clicked: ${fg.face_id} (${fg.geom_type})`;
     badge.style.color = "#f59e0b";
+    showToast(`Selected ${fg.face_id} (${fg.geom_type}) at (${fg.center.join(", ")})`, 2400);
   } else {
-    badge.textContent = "Global / Top Face";
+    const fVal = selEl ? selEl.value : "auto";
+    badge.textContent = fVal === "auto" ? "Top Face (+Z)" : `${fVal.toUpperCase()} Face`;
     badge.style.color = "var(--accent)";
   }
   updateFaceHud();
+}
+
+function onTargetFaceSelectChange() {
+  const fVal = document.getElementById("targetFaceSelect").value;
+  if (fVal !== "auto") {
+    selectedFaceIndex = -1;
+  }
+  const badge = document.getElementById("selectedFaceBadge");
+  badge.textContent = fVal === "auto" ? "Top Face (+Z)" : `${fVal.toUpperCase()} Face`;
+  badge.style.color = fVal === "auto" ? "var(--accent)" : "#38bdf8";
+  updateFaceHud();
+}
+
+function getActiveTargetFacePayload() {
+  if (selectedFaceIndex >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[selectedFaceIndex]) {
+    return sceneData.face_groups[selectedFaceIndex];
+  }
+  const fVal = document.getElementById("targetFaceSelect") ? document.getElementById("targetFaceSelect").value : "auto";
+  if (fVal && fVal !== "auto" && sceneData && sceneData.bbox) {
+    const bmin = sceneData.bbox.min || [-30, -30, -10];
+    const bmax = sceneData.bbox.max || [30, 30, 10];
+    const bc = sceneData.bbox.center || [0, 0, 0];
+    const map = {
+      top:    { face_id: "Top_Face(+Z)",    geom_type: "PLANE", center: [bc[0], bc[1], bmax[2]], normal: [0, 0, 1] },
+      bottom: { face_id: "Bottom_Face(-Z)", geom_type: "PLANE", center: [bc[0], bc[1], bmin[2]], normal: [0, 0, -1] },
+      front:  { face_id: "Front_Face(-Y)",  geom_type: "PLANE", center: [bc[0], bmin[1], bc[2]], normal: [0, -1, 0] },
+      back:   { face_id: "Back_Face(+Y)",   geom_type: "PLANE", center: [bc[0], bmax[1], bc[2]], normal: [0, 1, 0] },
+      right:  { face_id: "Right_Face(+X)",  geom_type: "PLANE", center: [bmax[0], bc[1], bc[2]], normal: [1, 0, 0] },
+      left:   { face_id: "Left_Face(-X)",   geom_type: "PLANE", center: [bmin[0], bc[1], bc[2]], normal: [-1, 0, 0] }
+    };
+    if (map[fVal]) return map[fVal];
+  }
+  return null;
 }
 
 function updateFaceHud() {
@@ -1349,8 +1538,31 @@ function updateFaceHud() {
     const dStr = fg.cylinder_diameter ? ` | &Oslash;=${fg.cylinder_diameter} mm (${fg.is_internal_hole ? 'Hole' : 'Boss'})` : "";
     hud.innerHTML = `<b>${fg.face_id}</b> [${fg.geom_type}${dStr}] | Area: ${fg.area} mm&sup2; | Center: (${fg.center.join(", ")}) | Normal: (${fg.normal.join(", ")})`;
   } else {
-    hud.innerHTML = `<b>3D Face Picker:</b> Hover or click any face on the 3D object to inspect its B-Rep geometry or apply direct CAD features.`;
+    hud.innerHTML = `<b>3D Face Picker:</b> Click any surface on the 3D object to select it for <b>Text Engraving</b>, <b>Drilling Holes</b>, or <b>Extruding Bosses</b>.`;
   }
+}
+
+let toastTimer = null;
+function showToast(msg, durationMs = 3200, isErr = false) {
+  const t = document.getElementById("vpToast");
+  if (!t) return;
+  t.textContent = msg;
+  t.style.borderColor = isErr ? "var(--red)" : "var(--accent)";
+  t.style.color = isErr ? "#fecaca" : "#f8fafc";
+  t.style.display = "block";
+  if (toastTimer) clearTimeout(toastTimer);
+  if (durationMs > 0) {
+    toastTimer = setTimeout(() => { t.style.display = "none"; }, durationMs);
+  }
+}
+
+let dockMinimized = false;
+function toggleBottomDock() {
+  const dock = document.getElementById("bottomDock");
+  const btn = document.getElementById("dockToggleBtn");
+  dockMinimized = !dockMinimized;
+  dock.style.height = dockMinimized ? "34px" : "235px";
+  btn.innerHTML = dockMinimized ? "&#9652;" : "&#9662;";
 }
 
 function setCameraPreset(view) {
@@ -1400,6 +1612,7 @@ function updateClipPlane() {
 }
 
 function switchDockTab(tab) {
+  if (dockMinimized) toggleBottomDock();
   ["code", "blueprint", "faces", "telemetry"].forEach(t => {
     document.getElementById("tab_" + t).style.display = (t === tab) ? "block" : "none";
     document.getElementById("tabBtn_" + t).classList.toggle("active", t === tab);
@@ -1456,6 +1669,7 @@ function renderParamSliders(params) {
 
   for (const k of keys) {
     const val = Number(params[k]);
+    if (Number.isNaN(val)) continue;
     const isCount = k.includes("count") || k.includes("teeth") || k.includes("tiers") || k.includes("sides") || k.includes("type") || k.startsWith("has_") || k.startsWith("is_");
     const minV = isCount ? 0 : Math.max(0.0, Math.round(val * 0.15 * 10) / 10);
     const maxV = isCount ? Math.max(val * 2.5, 24) : Math.max(Math.round(val * 2.5 * 10) / 10, 20.0);
@@ -1570,6 +1784,7 @@ async function runGenerate() {
   const btn = document.getElementById("genBtn");
   btn.disabled = true;
   setStatus("Synthesizing 3D B-Rep Solid & Tessellating Faces/Edges...");
+  showToast("⚡ Synthesizing 3D B-Rep Solid...", 0);
 
   try {
     let imgB64 = null;
@@ -1589,14 +1804,19 @@ async function runGenerate() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      setStatus("Error: " + (data.detail || "Synthesis failed"), true);
+      const errMsg = "Error: " + (data.detail || "Synthesis failed");
+      setStatus(errMsg, true);
+      showToast(errMsg, 4500, true);
       return;
     }
     selectedFaceIndex = -1;
     updateUIWithResponse(data, true, false);
-    setStatus(`Synthesized via ${data.selected_source} in ${Math.round(data.total_time_ms)} ms`);
+    const msg = `✓ Synthesized via ${data.selected_source} in ${Math.round(data.total_time_ms)} ms`;
+    setStatus(msg);
+    showToast(msg, 3000);
   } catch (e) {
     setStatus("Error: " + e, true);
+    showToast("Error: " + e, 4500, true);
   } finally {
     btn.disabled = false;
   }
@@ -1626,6 +1846,7 @@ async function runExecuteCode(useSliders = false, skipHistory = false) {
     const data = await res.json();
     if (!res.ok || !data.success) {
       setStatus("Compile Error: " + (data.detail || "Failed"), true);
+      showToast("Compile Error: " + (data.detail || "Failed"), 4500, true);
       return;
     }
     updateUIWithResponse(data, false, skipHistory);
@@ -1635,12 +1856,19 @@ async function runExecuteCode(useSliders = false, skipHistory = false) {
   }
 }
 
+function quickChatEdit(exampleText) {
+  document.getElementById("chatEditInput").value = exampleText;
+  runChatEdit();
+}
+
 async function runChatEdit() {
   const instr = document.getElementById("chatEditInput").value.trim();
   if (!instr) return;
   const btn = document.getElementById("chatEditBtn");
   btn.disabled = true;
+  const targetFace = getActiveTargetFacePayload();
   setStatus("Agent applying conversational edit & verifying B-Rep...");
+  showToast(`✨ Applying edit: "${instr}"...`, 0);
 
   try {
     const res = await fetch("/api/chat_edit", {
@@ -1650,19 +1878,25 @@ async function runChatEdit() {
         part_name: document.getElementById("partName").value || "part",
         current_code: document.getElementById("codeBox").value || "",
         instruction: instr,
-        prompt_context: document.getElementById("promptInput").value || ""
+        prompt_context: document.getElementById("promptInput").value || "",
+        selected_face: targetFace
       })
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      setStatus("Edit Error: " + (data.detail || "Failed"), true);
+      const errMsg = "Edit Error: " + (data.detail || "Failed");
+      setStatus(errMsg, true);
+      showToast(errMsg, 4500, true);
       return;
     }
     updateUIWithResponse(data, false, false);
     document.getElementById("chatEditInput").value = "";
-    setStatus(`Applied edit (${data.selected_source}) in ${Math.round(data.total_time_ms)} ms`);
+    const summaryText = data.operation_summary || `Applied edit (${data.selected_source})`;
+    setStatus(`✓ ${summaryText} [${Math.round(data.total_time_ms)} ms]`);
+    showToast(`✓ ${summaryText}`, 3800);
   } catch (e) {
     setStatus("Edit failed: " + e, true);
+    showToast("Edit failed: " + e, 4500, true);
   } finally {
     btn.disabled = false;
   }
@@ -1673,6 +1907,40 @@ async function runChatEdit() {
    ============================================================================ */
 let currentOpType = null;
 const OP_SCHEMAS = {
+  engrave_text: {
+    title: "Aa + Engrave 3D Text into Face (Cut)",
+    fields: [
+      { k: "text", label: "Word / Text to Engrave", val: "FORGE", type: "text" },
+      { k: "font_size", label: "Font Size (mm)", val: 11.0, type: "number" },
+      { k: "depth", label: "Engrave Cut Depth (mm)", val: 1.5, type: "number" },
+      { k: "face", label: "Target Face Override", val: "auto", type: "select", options: [
+        { v: "auto", l: "Use Active / Clicked 3D Face" },
+        { v: "top", l: "Top Face (+Z)" },
+        { v: "front", l: "Front Face (-Y)" },
+        { v: "back", l: "Back Face (+Y)" },
+        { v: "left", l: "Left Face (-X)" },
+        { v: "right", l: "Right Face (+X)" },
+        { v: "bottom", l: "Bottom Face (-Z)" }
+      ]}
+    ]
+  },
+  emboss_text: {
+    title: "Aa + Emboss 3D Raised Text on Face",
+    fields: [
+      { k: "text", label: "Word / Text to Emboss", val: "FORGE", type: "text" },
+      { k: "font_size", label: "Font Size (mm)", val: 11.0, type: "number" },
+      { k: "height", label: "Raised Emboss Height (mm)", val: 2.0, type: "number" },
+      { k: "face", label: "Target Face Override", val: "auto", type: "select", options: [
+        { v: "auto", l: "Use Active / Clicked 3D Face" },
+        { v: "top", l: "Top Face (+Z)" },
+        { v: "front", l: "Front Face (-Y)" },
+        { v: "back", l: "Back Face (+Y)" },
+        { v: "left", l: "Left Face (-X)" },
+        { v: "right", l: "Right Face (+X)" },
+        { v: "bottom", l: "Bottom Face (-Z)" }
+      ]}
+    ]
+  },
   through_hole: { title: "+ Through Hole", fields: [{ k: "diameter", label: "Hole Diameter (mm)", val: 10.0 }] },
   blind_hole: { title: "+ Blind Hole", fields: [{ k: "diameter", label: "Hole Diameter (mm)", val: 8.0 }, { k: "depth", label: "Depth (mm)", val: 10.0 }] },
   counterbore_hole: { title: "+ Counterbore Hole", fields: [{ k: "hole_diameter", label: "Through Bore Ø (mm)", val: 6.6 }, { k: "cbore_diameter", label: "Counterbore Ø (mm)", val: 11.0 }, { k: "cbore_depth", label: "Counterbore Depth (mm)", val: 6.0 }] },
@@ -1695,7 +1963,14 @@ function openOpModal(opType) {
   container.innerHTML = "";
   for (const f of schema.fields) {
     const div = document.createElement("div");
-    div.innerHTML = `<label>${f.label}</label><input type="number" step="0.5" data-op-param="${f.k}" value="${f.val}" />`;
+    if (f.type === "text") {
+      div.innerHTML = `<label>${f.label}</label><input type="text" data-op-param="${f.k}" data-op-type="text" value="${f.val}" />`;
+    } else if (f.type === "select") {
+      const optsHtml = (f.options || []).map(o => `<option value="${o.v}">${o.l}</option>`).join("");
+      div.innerHTML = `<label>${f.label}</label><select data-op-param="${f.k}" data-op-type="text">${optsHtml}</select>`;
+    } else {
+      div.innerHTML = `<label>${f.label}</label><input type="number" step="0.5" data-op-param="${f.k}" data-op-type="number" value="${f.val}" />`;
+    }
     container.appendChild(div);
   }
   document.getElementById("opConfigPanel").style.display = "block";
@@ -1705,15 +1980,28 @@ async function submitDirectOp() {
   if (!currentOpType) return;
   const opParams = {};
   document.querySelectorAll("[data-op-param]").forEach(inp => {
-    opParams[inp.getAttribute("data-op-param")] = parseFloat(inp.value);
+    const k = inp.getAttribute("data-op-param");
+    const t = inp.getAttribute("data-op-type");
+    opParams[k] = (t === "text") ? inp.value : parseFloat(inp.value);
   });
 
-  let selFace = null;
-  if (selectedFaceIndex >= 0 && sceneData && sceneData.face_groups && sceneData.face_groups[selectedFaceIndex]) {
-    selFace = sceneData.face_groups[selectedFaceIndex];
+  const globalFaceVal = document.getElementById("targetFaceSelect") ? document.getElementById("targetFaceSelect").value : "auto";
+  if ((!opParams.face || opParams.face === "auto") && globalFaceVal !== "auto") {
+    opParams.face = globalFaceVal;
+  } else if (opParams.face === "auto") {
+    delete opParams.face;
   }
 
+  let selFace = getActiveTargetFacePayload();
+  if (opParams.face && opParams.face !== "auto") {
+    // Explicit face override in modal takes precedence over clicked face
+    selFace = null;
+  }
+
+  const btn = document.getElementById("applyOpBtn");
+  if (btn) btn.disabled = true;
   setStatus(`Applying ${currentOpType} to 3D B-Rep...`);
+  showToast(`🔧 Applying ${currentOpType}...`, 0);
   try {
     const res = await fetch("/api/direct_op", {
       method: "POST",
@@ -1728,26 +2016,34 @@ async function submitDirectOp() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      setStatus("Operation Warning: " + (data.detail || "Could not apply feature"), true);
+      const errMsg = "Operation Warning: " + (data.detail || "Could not apply feature");
+      setStatus(errMsg, true);
+      showToast(errMsg, 4500, true);
       return;
     }
     document.getElementById("opConfigPanel").style.display = "none";
     updateUIWithResponse(data, false, false);
-    setStatus(`Added ${currentOpType} feature in ${Math.round(data.total_time_ms)} ms`);
+    const msg = `✓ Added ${currentOpType} feature in ${Math.round(data.total_time_ms)} ms`;
+    setStatus(msg);
+    showToast(msg, 3400);
   } catch (e) {
     setStatus("Operation failed: " + e, true);
+    showToast("Operation failed: " + e, 4500, true);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
 /* ============================================================================
-   7. AI PROVIDER CONFIGURATION
+   7. AI PROVIDER CONFIGURATION & 2026 MODEL HUB / WEIGHT DOWNLOADER
    ============================================================================ */
 const PROVIDER_PRESETS = {
-  pollinations_free: { url: "https://text.pollinations.ai/openai", model: "openai" },
-  ollama_local: { url: "http://127.0.0.1:11434/v1", model: "qwen2.5-coder:7b" },
+  pollinations_free: { url: "https://text.pollinations.ai/openai", model: "openai-fast" },
+  ollama_local: { url: "http://127.0.0.1:11434/v1", model: "qwen3:8b" },
+  huggingface_free: { url: "https://router.huggingface.co/v1", model: "Qwen/Qwen2.5-Coder-32B-Instruct" },
   gemini_free: { url: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash" },
   groq_free: { url: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
-  openrouter_free: { url: "https://openrouter.ai/api/v1", model: "qwen/qwen-2.5-coder-32b-instruct:free" },
+  openrouter_free: { url: "https://openrouter.ai/api/v1", model: "qwen/qwen3-coder:free" },
   openai_custom: { url: "https://api.openai.com/v1", model: "gpt-4o" }
 };
 
@@ -1764,16 +2060,102 @@ async function saveBackendConfig() {
   const baseUrl = document.getElementById("cfgBaseUrl").value;
   const model = document.getElementById("cfgModel").value;
   const apiKey = document.getElementById("cfgApiKey").value;
+  const hfToken = document.getElementById("hubHfToken") ? document.getElementById("hubHfToken").value : "";
   const res = await fetch("/api/config", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ provider: provider, base_url: baseUrl, model: model, api_key: apiKey })
+    body: JSON.stringify({ provider: provider, base_url: baseUrl, model: model, api_key: apiKey, hf_token: hfToken || apiKey })
   });
   const data = await res.json();
   document.getElementById("activeModelPill").textContent = `${data.vlm_model} (${provider})`;
   document.getElementById("ollamaHint").textContent = data.ollama_models && data.ollama_models.length
     ? `Detected Local Ollama Models: ${data.ollama_models.join(", ")}`
     : `Configured: ${data.vlm_model} @ ${data.vlm_base_url}`;
+  showToast(`✓ Connected AI Provider: ${data.vlm_model} (${provider})`, 2800);
+}
+
+async function openModelHubModal() {
+  document.getElementById("modelHubModal").style.display = "flex";
+  try {
+    const res = await fetch("/api/models/catalog");
+    const cat = await res.json();
+    const oBody = document.getElementById("ollamaCatalogBody");
+    oBody.innerHTML = "";
+    for (const m of (cat.rtx_4060_recommended || [])) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><b><code>${m.model}</code></b></td>
+        <td>${m.vram}</td>
+        <td>${m.role}</td>
+        <td><button class="btn-top" onclick="downloadModelWeights('ollama', '${m.model}')">&#11015; Pull via Ollama</button></td>
+      `;
+      oBody.appendChild(tr);
+    }
+
+    const hBody = document.getElementById("hfCatalogBody");
+    hBody.innerHTML = "";
+    for (const m of (cat.hf_open_weight_cad_models || [])) {
+      const badge = m.gated
+        ? `<span class="pill" style="background:rgba(245,158,11,0.18);color:#fbbf24;border-color:#f59e0b;">Gated (Requires HF_TOKEN)</span>`
+        : `<span class="pill pill-green">Open Public</span>`;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><b><a href="${m.url}" target="_blank" style="color:var(--accent);">${m.repo_id}</a></b></td>
+        <td>${m.vram}</td>
+        <td>${badge}</td>
+        <td>${m.role}</td>
+        <td><button class="btn-top" onclick="downloadModelWeights('huggingface', '${m.repo_id}')">&#11015; Download HF Weights</button></td>
+      `;
+      hBody.appendChild(tr);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function closeModelHubModal() {
+  document.getElementById("modelHubModal").style.display = "none";
+}
+
+async function saveHfTokenOnly() {
+  const tok = document.getElementById("hubHfToken").value.trim();
+  const box = document.getElementById("downloadStatusBox");
+  box.style.display = "block";
+  box.style.color = "var(--accent)";
+  box.textContent = "Saving HF_TOKEN to ForgeCAD session...";
+  await fetch("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hf_token: tok })
+  });
+  box.style.color = "var(--green)";
+  box.textContent = "✓ Saved HF_TOKEN! You can now download gated Hugging Face models (Gemma-3, Llama-3.2-Vision) or use HF Serverless Router.";
+}
+
+async function downloadModelWeights(sourceType, modelId) {
+  const tok = document.getElementById("hubHfToken").value.trim() || document.getElementById("cfgApiKey").value.trim();
+  const box = document.getElementById("downloadStatusBox");
+  box.style.display = "block";
+  box.style.color = "var(--accent)";
+  box.textContent = `⏳ Downloading ${modelId} (${sourceType})... This may take a few minutes depending on connection speed.`;
+  try {
+    const res = await fetch("/api/models/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_type: sourceType, model_id: modelId, hf_token: tok || null })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      box.style.color = "var(--red)";
+      box.textContent = `✗ Download Error: ${data.detail || data.error || "Failed"}`;
+      return;
+    }
+    box.style.color = "var(--green)";
+    box.textContent = `✓ ${data.message}`;
+  } catch (e) {
+    box.style.color = "var(--red)";
+    box.textContent = `✗ Download Request Failed: ${e}`;
+  }
 }
 
 // Auto-generate initial 3D model on startup so the 3D viewport is immediately populated!

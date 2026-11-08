@@ -42,27 +42,92 @@ from typing import Any, Dict, List, Optional, Tuple
 from forgecad.agent.standards_kb import compile_assertions_from_prompt
 from forgecad.eval.cad_tests import run_cad_tests
 from forgecad.kernel.inspector import inspect_shape
+from forgecad.kernel.direct_ops import apply_direct_cad_operation
 from forgecad.kernel.safe_cq import execute_cad_script
 
 
 RTX_4060_RECOMMENDED_MODELS: List[Dict[str, str]] = [
     {
+        "model": "qwen3:8b",
+        "vram": "~5.2 GB (Q4_K_M)",
+        "role": "2026 Flagship 8B Reasoning + Parametric CadQuery Synthesis",
+        "pull_cmd": "ollama pull qwen3:8b",
+    },
+    {
+        "model": "deepseek-r1:8b",
+        "vram": "~5.0 GB (Q4_K_M)",
+        "role": "DeepSeek-R1-0528-Qwen3-8B High-Reasoning CSG & B-Rep Traceback Repair",
+        "pull_cmd": "ollama pull deepseek-r1:8b",
+    },
+    {
         "model": "qwen2.5-coder:7b",
         "vram": "~4.7 GB (Q4_K_M)",
-        "role": "Primary Local Parametric CadQuery Code Synthesis & Self-Correction",
+        "role": "Ultra-Fast Local Parametric CadQuery Code Synthesis & Live Editing",
         "pull_cmd": "ollama pull qwen2.5-coder:7b",
     },
     {
-        "model": "deepseek-coder-v2:16b-lite-instruct-q4_0",
-        "vram": "~8.0 GB (MoE 2.4B active)",
-        "role": "High-Reasoning Multi-Feature CSG & B-Rep Traceback Repair",
-        "pull_cmd": "ollama pull deepseek-coder-v2:16b-lite-instruct-q4_0",
+        "model": "gemma3:4b",
+        "vram": "~3.4 GB (Q4_K_M)",
+        "role": "2026 Multimodal Vision + Code Model for Single-View Image to CAD",
+        "pull_cmd": "ollama pull gemma3:4b",
     },
     {
         "model": "llama3.2-vision:11b",
         "vram": "~6.5 GB (Q4_K_M)",
-        "role": "Multimodal Single-View Image & Orthographic Drawing to CAD",
+        "role": "Multimodal Single-View Image & Orthographic Blueprint to CAD",
         "pull_cmd": "ollama pull llama3.2-vision:11b",
+    },
+]
+
+
+HF_OPEN_WEIGHT_CAD_MODELS: List[Dict[str, Any]] = [
+    {
+        "repo_id": "ADSKAILab/Zero-To-CAD-Qwen3-VL-2B",
+        "name": "Zero-To-CAD Qwen3-VL-2B (Autodesk AI Lab, 2026)",
+        "vram": "~4.2 GB VRAM (Fits RTX 4060)",
+        "gated": False,
+        "modality": "Text + Image -> CadQuery Python",
+        "description": "Trained on ADSKAILab/Zero-To-CAD-1m (1M CadQuery scripts) for direct executable B-Rep synthesis.",
+    },
+    {
+        "repo_id": "gudo7208/CAD-Coder",
+        "name": "CAD-Coder (NeurIPS 2025 GRPO RL Fine-Tuned)",
+        "vram": "~14 GB (or 4-bit NF4 ~5.5 GB on RTX 4060)",
+        "gated": False,
+        "modality": "Text -> CadQuery Python",
+        "description": "Reinforcement-learning (GRPO) fine-tuned specialist for geometric accuracy in CadQuery.",
+    },
+    {
+        "repo_id": "filapro/cad-recode-v1.5",
+        "name": "CAD-Recode v1.5 (ICCV 2025 Qwen2-1.5B)",
+        "vram": "~3.2 GB VRAM (Fits RTX 4060)",
+        "gated": False,
+        "modality": "Point Cloud / Mesh -> CadQuery Python",
+        "description": "Compact 1.5B specialist translating 3D point clouds and silhouettes into clean CadQuery scripts.",
+    },
+    {
+        "repo_id": "mradermacher/berkelium-qwen3-32b-cadquery-v1-merged-GGUF",
+        "name": "Berkelium Qwen3-32B CadQuery v1 (GGUF, Oct 2026)",
+        "vram": "~18 GB (or CPU+GPU offload on RTX 4060)",
+        "gated": False,
+        "modality": "Text -> Millimeter CadQuery Python",
+        "description": "Qwen3-32B merged specialist trained specifically on millimeter-scale CadQuery modeling.",
+    },
+    {
+        "repo_id": "google/gemma-3-12b-it",
+        "name": "Gemma 3 12B Instruct Multimodal (Gated HF)",
+        "vram": "~7.5 GB (4-bit)",
+        "gated": True,
+        "modality": "Image + Text -> CadQuery Python",
+        "description": "Gated Google multimodal VLM; requires pasting your free HF_TOKEN (hf_...) in Model Hub.",
+    },
+    {
+        "repo_id": "meta-llama/Llama-3.2-11B-Vision-Instruct",
+        "name": "Llama 3.2 11B Vision Instruct (Gated HF)",
+        "vram": "~6.8 GB (4-bit)",
+        "gated": True,
+        "modality": "Image + Text -> CadQuery Python",
+        "description": "Gated Meta multimodal VLM; requires pasting your free HF_TOKEN (hf_...) in Model Hub.",
     },
 ]
 
@@ -70,23 +135,26 @@ RTX_4060_RECOMMENDED_MODELS: List[Dict[str, str]] = [
 FREE_LLM_PROVIDERS: Dict[str, Dict[str, Any]] = {
     "pollinations_free": {
         "id": "pollinations_free",
-        "name": "Pollinations Free Cloud (Zero API Key)",
+        "name": "Pollinations Free Cloud (Zero API Key — Live)",
         "base_url": "https://text.pollinations.ai/openai",
-        "default_model": "openai",
-        "models": ["openai", "qwen-coder", "deepseek", "mistral"],
+        "default_model": "openai-fast",
+        "models": ["openai-fast", "openai"],
         "requires_api_key": False,
         "env_key": "",
-        "description": "Free zero-key OpenAI-compatible cloud endpoint supporting GPT/Qwen-Coder/DeepSeek.",
+        "description": "Zero-key OpenAI-compatible reasoning cloud endpoint (verified HTTP 200 live).",
     },
     "ollama_local": {
         "id": "ollama_local",
         "name": "Local Ollama (RTX 4060 8GB VRAM)",
         "base_url": "http://127.0.0.1:11434/v1",
-        "default_model": "qwen2.5-coder:7b",
+        "default_model": "qwen3:8b",
         "models": [
+            "qwen3:8b",
+            "deepseek-r1:8b",
             "qwen2.5-coder:7b",
-            "deepseek-coder-v2:16b-lite-instruct-q4_0",
+            "gemma3:4b",
             "llama3.2-vision:11b",
+            "deepseek-coder-v2:16b-lite-instruct-q4_0",
         ],
         "requires_api_key": False,
         "env_key": "OLLAMA_HOST",
@@ -116,15 +184,17 @@ FREE_LLM_PROVIDERS: Dict[str, Dict[str, Any]] = {
         "id": "openrouter_free",
         "name": "OpenRouter Free Models (:free)",
         "base_url": "https://openrouter.ai/api/v1",
-        "default_model": "qwen/qwen-2.5-coder-32b-instruct:free",
+        "default_model": "qwen/qwen3-32b:free",
         "models": [
+            "qwen/qwen3-32b:free",
             "qwen/qwen-2.5-coder-32b-instruct:free",
             "deepseek/deepseek-chat-v3-0324:free",
+            "deepseek/deepseek-r1:free",
             "meta-llama/llama-3.3-70b-instruct:free",
         ],
         "requires_api_key": True,
         "env_key": "OPENROUTER_API_KEY",
-        "description": "OpenRouter community free tier for 32B-70B open-weight coding models.",
+        "description": "OpenRouter community free tier for Qwen3-32B, Qwen2.5-Coder-32B, and DeepSeek-R1/V3.",
     },
     "openai_custom": {
         "id": "openai_custom",
@@ -145,7 +215,7 @@ Write a 100% valid, watertight, parametric Python `CadQuery` script that builds 
 CRITICAL RULES:
 1. ALWAYS define a top-level `PARAMS = {...}` dictionary with float dimensions and a `def build(p=PARAMS): ...` function ending with `result = build(PARAMS)`.
 2. Center the primary body at the global origin `(0, 0, 0)`.
-3. Prefer using the pre-injected `fc` (`SafeCADHelper`) global-coordinate primitives so holes and bosses never suffer from 2D sketch-plane inversions:
+3. Prefer using the pre-injected `fc` (`SafeCADHelper`) global-coordinate primitives so holes, bosses, and text engravings never suffer from 2D sketch-plane inversions:
    - `fc.box(dx, dy, dz, center=(cx, cy, cz))`
    - `fc.cylinder(radius, height, center=(cx, cy, cz), axis=(ax, ay, az), centered=True)`
    - `fc.cut_through_hole(part, diameter, center=(cx, cy, cz), axis=(ax, ay, az))`
@@ -153,6 +223,8 @@ CRITICAL RULES:
    - `fc.cut_counterbore_global(part, hole_diameter, cbore_diameter, cbore_depth, surface_point=(x, y, z), inward_normal=(nx, ny, nz))`
    - `fc.polar_holes(part, bolt_circle_diameter, hole_diameter, count, center=(0,0,0), axis=(0,0,1))`
    - `fc.rect_holes(part, hole_diameter, x_spacing, y_spacing, nx, ny, center=(0,0,0), axis=(0,0,1))`
+   - `fc.engrave_text(part, text="FORGECAD", font_size=10.0, depth=1.5, center=None, normal=(0,0,1), face="top")`
+   - `fc.emboss_text(part, text="FORGECAD", font_size=10.0, height=2.0, center=None, normal=(0,0,1), face="top")`
 4. Apply `.fillet(r)` or `.chamfer(d)` LAST after all boolean unions and cuts.
 5. Output ONLY executable Python code inside a single ```python ... ``` block.
 """
@@ -407,17 +479,23 @@ def _append_post_op_to_code(code: str, op_lines: List[str]) -> str:
     return code.rstrip() + "\nresult = build(PARAMS)\n" + block + "\n"
 
 
-def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, str, List[str]]:
+def apply_nl_delta_offline(
+    current_code: str,
+    instruction: str,
+    selected_face: Optional[Dict[str, Any]] = None,
+) -> Tuple[str, str, List[str]]:
     """Deterministic NL Delta Editor that edits `PARAMS` and/or adds structural CSG operations.
 
-    Returns `(source_tag, updated_code, change_log)` and verifies that the modified script
-    compiles into a valid OpenCascade B-Rep via `execute_cad_script`.
+    Supports:
+    - 3D text engraving & embossing (`engrave`, `emboss`, `carve`, `etch`, `stamp`, `write`, `label`, `word`, `text`)
+      on any clicked 3D `selected_face` or named face (`top`, `bottom`, `front`, `back`, `left`, `right`).
+    - Clicked-face aware direct operations (`hole`, `blind hole`, `counterbore`, `boss`, `pocket`, `slot`).
+    - Any `PARAMS` dimension alias or structural feature addition.
     """
     base_code = normalize_cadquery_code(current_code)
     base_exec = execute_cad_script(base_code, tessellate=False)
     params: Dict[str, float] = copy.deepcopy(base_exec.params) if base_exec.params else {}
 
-    # Inspect current bounding box so structural additions (boss on top, corner holes, etc.) place accurately
     bbox_dx, bbox_dy, bbox_dz = 80.0, 60.0, 20.0
     bbox_zmax, bbox_zmin = 10.0, -10.0
     if base_exec.success and base_exec.shape is not None:
@@ -436,6 +514,101 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
     logs: List[str] = []
     structural_ops: List[str] = []
 
+    # Detect explicit face direction in instruction (`top`, `bottom`, `front`, `back`, `left`, `right`)
+    detected_face_dir: Optional[str] = None
+    for f_dir in ("top", "bottom", "front", "back", "left", "right"):
+        if re.search(rf"\b{f_dir}\b\s*(?:face|side|surface|wall|plane)?", inst_low):
+            detected_face_dir = f_dir
+            break
+
+    # 0. Parse 3D Text Engraving / Embossing (`engrave`, `emboss`, `carve`, `etch`, `inscribe`, `stamp`, `write`, `label`, `word`, `text`)
+    is_text_op = bool(
+        re.search(
+            r"\b(?:engrave|engraving|emboss|embossing|carve|etch|inscribe|stamp|imprint|write|label)\b|\b(?:word|text)\b.*\b(?:face|side|surface|top|front|back|left|right|bottom)\b",
+            inst_low,
+        )
+    )
+    if is_text_op:
+        is_emboss = any(w in inst_low for w in ("emboss", "raised text", "raised word", "extrude text", "extrude word"))
+        # 1) Try quoted text first: "HELLO" or 'FORGE'
+        m_quoted = re.search(r"[\"']([^\"']{1,24})[\"']", inst)
+        word_str = ""
+        if m_quoted:
+            word_str = m_quoted.group(1).strip()
+        else:
+            # 2) Try word after keyword: e.g. "engrave FORGECAD on top", "engrave word TITAN on front"
+            stop_words = {
+                "some", "a", "an", "the", "word", "words", "text", "label", "name", "letters",
+                "on", "onto", "into", "in", "to", "at", "certain", "selected", "this", "that",
+                "face", "surface", "side", "plane", "wall", "top", "bottom", "front", "back",
+                "left", "right", "here", "with", "of", "depth", "height", "size", "font", "mm",
+                "part", "model", "object", "it", "please", "can", "you", "and", "or",
+            }
+            m_after = re.search(
+                r"\b(?:engrave|emboss|carve|etch|inscribe|stamp|imprint|write|label|word|text)\b\s+(.*)",
+                inst,
+                flags=re.IGNORECASE,
+            )
+            if m_after:
+                tokens = re.findall(r"[A-Za-z0-9_-]+", m_after.group(1))
+                for tok in tokens:
+                    if tok.lower() not in stop_words and not re.match(r"^\d+(?:\.\d+)?$", tok):
+                        word_str = tok.upper()
+                        break
+        if not word_str:
+            word_str = "FORGECAD"
+
+        m_fsize = re.search(r"(?:font\s*size|text\s*size|size)\s*(?:of|=|:|to)?\s*(\d+(?:\.\d+)?)", inst_low)
+        m_fdepth = re.search(r"(?:depth|deep|height|thick)\s*(?:of|=|:|to)?\s*(\d+(?:\.\d+)?)", inst_low)
+        auto_size = round(max(6.0, min(bbox_dx, bbox_dy) * 0.18), 1)
+        f_size = float(m_fsize.group(1)) if m_fsize else min(14.0, auto_size)
+        f_depth = float(m_fdepth.group(1)) if m_fdepth else (2.0 if is_emboss else 1.5)
+
+        op_name = "emboss_text" if is_emboss else "engrave_text"
+        op_res = apply_direct_cad_operation(
+            code=base_code,
+            op_type=op_name,
+            op_params={
+                "text": word_str,
+                "font_size": f_size,
+                "depth": f_depth,
+                "height": f_depth,
+                "face": detected_face_dir or "top",
+            },
+            selected_face=selected_face,
+        )
+        if op_res.get("success"):
+            base_code = op_res["code"]
+            params = copy.deepcopy(op_res.get("params") or params)
+            face_desc = (
+                selected_face.get("face_id", "selected face")
+                if selected_face
+                else f"{(detected_face_dir or 'top').upper()} face"
+            )
+            logs.append(
+                f"{'Embossed' if is_emboss else 'Engraved'} 3D text '{word_str}' on {face_desc} "
+                f"(size={f_size} mm, {'height' if is_emboss else 'depth'}={f_depth} mm)"
+            )
+            return f"nl_delta_offline:{op_name}", base_code, logs
+
+    # 0b. Parse Pocket / Recess / Cavity (`cut a pocket 25x20mm depth 5mm`)
+    if any(w in inst_low for w in ("pocket", "recess", "cavity", "indent")):
+        m_pdim = re.search(r"(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:x|by|\*)\s*(\d+(?:\.\d+)?)", inst_low)
+        m_pdep = re.search(r"(?:depth|deep)\s*(?:of|=|:|to)?\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*mm\s*deep", inst_low)
+        pw = float(m_pdim.group(1)) if m_pdim else round(bbox_dx * 0.35, 1)
+        pl = float(m_pdim.group(2)) if m_pdim else round(bbox_dy * 0.35, 1)
+        pdep = float(m_pdep.group(1) or m_pdep.group(2)) if m_pdep else 5.0
+        op_res = apply_direct_cad_operation(
+            code=base_code,
+            op_type="cut_pocket",
+            op_params={"width": pw, "length": pl, "depth": pdep, "face": detected_face_dir or "top"},
+            selected_face=selected_face,
+        )
+        if op_res.get("success"):
+            base_code = op_res["code"]
+            params = copy.deepcopy(op_res.get("params") or params)
+            logs.append(f"Cut rectangular pocket ({pw} x {pl} x {pdep} mm)")
+
     # 1. Direct match against any exact key in `PARAMS` (e.g. "top_boss_d to 35" or "leg_height = 80")
     for k in list(params.keys()):
         k_words = k.lower().replace("_", r"[\s_]+")
@@ -452,7 +625,7 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
     # 2. Parse Boss / Cylinder-on-top additions or edits first so boss diameter/height don't overwrite base diameter/height!
     boss_mentioned = any(
         w in inst_low
-        for w in ("boss", "cylinder on top", "pillar on top", "turret", "neck on top", "cylindrical boss")
+        for w in ("boss", "cylinder on top", "pillar on top", "turret", "neck on top", "cylindrical boss", "extrude cylinder")
     )
     if boss_mentioned:
         m_bd = re.search(
@@ -466,7 +639,18 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
         bd_val = float(m_bd.group(1) or m_bd.group(2)) if m_bd else round(min(bbox_dx, bbox_dy) * 0.45, 2)
         bh_val = float(m_bh.group(1)) if m_bh else round(max(15.0, bbox_dz * 0.6), 2)
 
-        if "has_top_boss" in params or "top_boss_d" in params:
+        if selected_face is not None or (detected_face_dir and detected_face_dir != "top"):
+            op_res = apply_direct_cad_operation(
+                code=base_code,
+                op_type="extrude_boss",
+                op_params={"diameter": bd_val, "height": bh_val, "face": detected_face_dir or "top"},
+                selected_face=selected_face,
+            )
+            if op_res.get("success"):
+                base_code = op_res["code"]
+                params = copy.deepcopy(op_res.get("params") or params)
+                logs.append(f"Extruded cylindrical boss on target face (Ø={bd_val} mm, height={bh_val} mm)")
+        elif "has_top_boss" in params or "top_boss_d" in params:
             if "has_top_boss" in params:
                 params["has_top_boss"] = 1.0
             if "top_boss_d" in params:
@@ -557,31 +741,42 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
             )
             logs.append(f"Added {p_cnt} polar through-holes (Ø={p_hd} mm on BCD={p_bcd} mm)")
 
-    # 5. Parse Center Hole / Bore (`make the center hole 20mm`, `add a 15mm center hole`, `bore to 24mm`)
+    # 5. Parse Center Hole / Bore / Face Hole (`make the center hole 20mm`, `add a 15mm hole`, `drill a 10mm hole on this face`)
     m_bore = re.search(
         r"(?:center\s+hole|central\s+hole|through\s+hole|center\s+bore|central\s+bore|bore\s+diameter|bore|hole\s+in\s+the\s+center)\s*(?:diameter|of|to|is|=|:)?\s*(?:ø)?\s*(\d+(?:\.\d+)?)\s*(?:mm)?|"
-        r"(?:add|cut|drill|make)\s+(?:a\s+)?(\d+(?:\.\d+)?)\s*mm\s+(?:center|central|through|axial)?\s*(?:hole|bore)",
+        r"(?:add|cut|drill|make)\s+(?:a\s+)?(\d+(?:\.\d+)?)\s*mm\s+(?:center|central|through|axial|blind)?\s*(?:hole|bore)",
         inst_low,
     )
     if m_bore:
         bore_val = float(m_bore.group(1) or m_bore.group(2))
-        matched_bore = False
-        for bk in PARAM_EDIT_ALIASES["bore"]:
-            if bk in params:
-                old_b = params[bk]
-                params[bk] = bore_val
-                matched_bore = True
-                logs.append(f"Updated bore/center hole `{bk}`: {old_b} -> {bore_val} mm")
-                break
-        if not matched_bore:
-            params["added_center_bore_d"] = bore_val
-            structural_ops.append(
-                "result = fc.cut_through_hole(result, diameter=PARAMS['added_center_bore_d'], center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0))"
+        if selected_face is not None or (detected_face_dir and detected_face_dir not in ("top", "bottom")):
+            op_res = apply_direct_cad_operation(
+                code=base_code,
+                op_type="through_hole",
+                op_params={"diameter": bore_val, "face": detected_face_dir or "top"},
+                selected_face=selected_face,
             )
-            logs.append(f"Cut through center hole (Ø={bore_val} mm)")
+            if op_res.get("success"):
+                base_code = op_res["code"]
+                params = copy.deepcopy(op_res.get("params") or params)
+                logs.append(f"Drilled through-hole (Ø={bore_val} mm) on target face")
+        else:
+            matched_bore = False
+            for bk in PARAM_EDIT_ALIASES["bore"]:
+                if bk in params:
+                    old_b = params[bk]
+                    params[bk] = bore_val
+                    matched_bore = True
+                    logs.append(f"Updated bore/center hole `{bk}`: {old_b} -> {bore_val} mm")
+                    break
+            if not matched_bore:
+                params["added_center_bore_d"] = bore_val
+                structural_ops.append(
+                    "result = fc.cut_through_hole(result, diameter=PARAMS['added_center_bore_d'], center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0))"
+                )
+                logs.append(f"Cut through center hole (Ø={bore_val} mm)")
 
     # 6. Parse General Dimensional Aliases (`length`, `width`, `height`, `thickness`, `diameter`, `fillet`, `chamfer`, `teeth`, `fins`)
-    # Avoid matching height/diameter if it was part of the boss clause
     inst_without_boss = re.sub(
         r"(?:add\s+|with\s+)?(?:a\s+)?(?:cylindrical\s+)?(?:boss|cylinder\s+on\s+top|pillar\s+on\s+top)[^,;.]*",
         " ",
@@ -609,7 +804,6 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
             continue
         val = float(val_str)
 
-        # Check if relative delta ("increase <dim> by X" or "decrease <dim> by X") without "to X"
         is_relative_inc = bool(
             re.search(rf"(?:increase|add|grow|raise)\s+[^,;.]*?{alias_group}\s+by\s+{re.escape(val_str)}", inst_without_boss)
         )
@@ -718,12 +912,12 @@ def apply_nl_delta_offline(current_code: str, instruction: str) -> Tuple[str, st
 
 
 # ==============================================================================
-# MULTI-PROVIDER FREE & LOCAL LLM MANAGER
+# MULTI-PROVIDER FREE & LOCAL LLM MANAGER + WEIGHT DOWNLOADER
 # ==============================================================================
 
 
 class FreeAndLocalLLMManager:
-    """Resilient Multi-Provider Free Cloud & Local RTX 4060 LLM/VLM Connector with Self-Correction."""
+    """Resilient Multi-Provider Free Cloud & Local RTX 4060 LLM/VLM Connector with Self-Correction & Weight Downloader."""
 
     def __init__(
         self,
@@ -731,11 +925,13 @@ class FreeAndLocalLLMManager:
         model: Optional[str] = None,
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
+        hf_token: Optional[str] = None,
         timeout: float = 20.0,
     ) -> None:
         self.timeout = timeout
         self.custom_api_key = api_key
         self.custom_base_url = base_url
+        self.hf_token = hf_token or os.environ.get("HF_TOKEN", "")
         self.provider_id = provider_id or os.environ.get("FORGECAD_PROVIDER", "")
         self.model = model or os.environ.get("FORGECAD_MODEL", "")
 
@@ -756,17 +952,14 @@ class FreeAndLocalLLMManager:
         if os.environ.get("OPENAI_API_KEY") or os.environ.get("FORGECAD_API_KEY"):
             return "openai_custom", os.environ.get("FORGECAD_MODEL", "gpt-4o")
 
-        # Check local Ollama on RTX 4060 PC
         local_models = detect_ollama_models(timeout=0.8)
         if local_models:
-            # Prefer coder models if installed
-            for pref in ("qwen2.5-coder", "deepseek-coder", "llama3.2-vision", "codellama"):
+            for pref in ("qwen3", "deepseek-r1", "qwen2.5-coder", "deepseek-coder", "gemma3", "llama3.2-vision"):
                 for m in local_models:
                     if pref in m.lower():
                         return "ollama_local", m
             return "ollama_local", local_models[0]
 
-        # Default to zero-key Pollinations Free Cloud
         return "pollinations_free", FREE_LLM_PROVIDERS["pollinations_free"]["default_model"]
 
     def configure(
@@ -775,8 +968,9 @@ class FreeAndLocalLLMManager:
         model: Optional[str] = None,
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
+        hf_token: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Switch active LLM provider, model, and optional API key / custom base URL at runtime."""
+        """Switch active LLM provider, model, optional API key, custom base URL, and HF gated token at runtime."""
         if provider_id not in FREE_LLM_PROVIDERS:
             provider_id = "openai_custom"
         self.provider_id = provider_id
@@ -786,6 +980,9 @@ class FreeAndLocalLLMManager:
             self.custom_api_key = api_key
         if base_url is not None:
             self.custom_base_url = base_url
+        if hf_token is not None and hf_token.strip():
+            self.hf_token = hf_token.strip()
+            os.environ["HF_TOKEN"] = self.hf_token
         return self.get_status()
 
     def get_active_endpoint_and_key(self) -> Tuple[str, str]:
@@ -815,7 +1012,7 @@ class FreeAndLocalLLMManager:
         return bool(key)
 
     def get_status(self) -> Dict[str, Any]:
-        """Return full status dictionary of all providers, active selection, and RTX 4060 local models."""
+        """Return full status dictionary of all providers, active selection, RTX 4060 local models, and HF CAD models."""
         ollama_installed = detect_ollama_models(timeout=0.8)
         providers_list = []
         for pid, pinfo in FREE_LLM_PROVIDERS.items():
@@ -832,10 +1029,97 @@ class FreeAndLocalLLMManager:
             "active_provider": self.provider_id,
             "active_model": self.model,
             "is_ready": self.is_provider_ready(),
+            "hf_token_configured": bool(self.hf_token or os.environ.get("HF_TOKEN")),
             "ollama_installed_models": ollama_installed,
             "rtx_4060_recommended": RTX_4060_RECOMMENDED_MODELS,
+            "hf_open_weight_models": HF_OPEN_WEIGHT_CAD_MODELS,
+            "hf_open_weight_cad_models": HF_OPEN_WEIGHT_CAD_MODELS,
             "providers": providers_list,
         }
+
+    def download_cad_model_weights(
+        self,
+        source_type: str,
+        model_id: str,
+        hf_token: Optional[str] = None,
+        models_dir: Optional[Path] = None,
+    ) -> Dict[str, Any]:
+        """Download local Ollama model weights (`ollama pull`) or Hugging Face CAD weights (`snapshot_download`)."""
+        import subprocess
+
+        if hf_token and hf_token.strip():
+            self.hf_token = hf_token.strip()
+            os.environ["HF_TOKEN"] = self.hf_token
+
+        src = (source_type or "ollama").strip().lower()
+        mid = (model_id or "").strip()
+        if not mid:
+            return {"success": False, "error": "Model ID cannot be empty."}
+
+        if src == "ollama":
+            try:
+                proc = subprocess.run(
+                    ["ollama", "pull", mid],
+                    capture_output=True,
+                    text=True,
+                    timeout=600,
+                )
+                if proc.returncode == 0:
+                    self.configure("ollama_local", model=mid)
+                    return {
+                        "success": True,
+                        "source_type": "ollama",
+                        "model_id": mid,
+                        "message": f"Successfully pulled '{mid}' into local Ollama and activated it!",
+                        "output": (proc.stdout or "")[-600:],
+                    }
+                return {
+                    "success": False,
+                    "source_type": "ollama",
+                    "model_id": mid,
+                    "error": (proc.stderr or proc.stdout or "Ollama pull failed. Ensure Ollama is installed from https://ollama.com").strip(),
+                }
+            except FileNotFoundError:
+                return {
+                    "success": False,
+                    "source_type": "ollama",
+                    "model_id": mid,
+                    "error": "Ollama CLI not found on PATH. Install Ollama from https://ollama.com/download/windows or run `winget install Ollama.Ollama`.",
+                }
+            except Exception as exc:
+                return {"success": False, "source_type": "ollama", "model_id": mid, "error": str(exc)}
+
+        # Hugging Face Hub Weight Downloader (supports both free & gated repos via `hf_token`)
+        target_root = models_dir or (Path(__file__).resolve().parent.parent.parent / "models")
+        safe_folder = mid.replace("/", "__")
+        local_dir = target_root / safe_folder
+        local_dir.mkdir(parents=True, exist_ok=True)
+        tok = self.hf_token or os.environ.get("HF_TOKEN") or None
+
+        try:
+            from huggingface_hub import snapshot_download
+
+            downloaded_path = snapshot_download(
+                repo_id=mid,
+                local_dir=str(local_dir),
+                token=tok,
+                max_workers=4,
+            )
+            os.environ["FORGECAD_ENABLE_LOCAL_HF"] = "1"
+            return {
+                "success": True,
+                "source_type": "huggingface",
+                "model_id": mid,
+                "local_dir": str(downloaded_path),
+                "message": f"Downloaded Hugging Face model '{mid}' to {downloaded_path}",
+            }
+        except Exception as exc:
+            return {
+                "success": False,
+                "source_type": "huggingface",
+                "model_id": mid,
+                "error": f"Hugging Face download failed for '{mid}': {exc}",
+            }
 
     def chat_completion(
         self,
@@ -851,13 +1135,17 @@ class FreeAndLocalLLMManager:
         headers: Dict[str, str] = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "ForgeCAD/2.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ForgeCAD/2.0",
         }
         if key:
             headers["Authorization"] = f"Bearer {key}"
 
+        model_to_send = self.model
+        if self.provider_id == "pollinations_free" and model_to_send not in ("openai-fast", "openai"):
+            model_to_send = "openai-fast"
+
         payload: Dict[str, Any] = {
-            "model": self.model,
+            "model": model_to_send,
             "temperature": temperature,
             "messages": messages,
         }
@@ -865,7 +1153,6 @@ class FreeAndLocalLLMManager:
         body = json.dumps(payload).encode("utf-8")
         t_out = timeout or self.timeout
 
-        # Try `/chat/completions` first, and for Pollinations also allow base `/openai` fallback
         candidate_urls = [url]
         if self.provider_id == "pollinations_free" and url.endswith("/chat/completions"):
             candidate_urls.append(url[: -len("/chat/completions")])
@@ -894,10 +1181,7 @@ class FreeAndLocalLLMManager:
         max_attempts: int = 3,
         image_path: Optional[Path] = None,
     ) -> Optional[Tuple[str, str, List[str]]]:
-        """Generate a parametric CadQuery model and iteratively self-correct any Python or B-Rep errors.
-
-        Returns `(source_tag, verified_code, repair_logs)` if a valid B-Rep is synthesized, else `None`.
-        """
+        """Generate a parametric CadQuery model and iteratively self-correct any Python or B-Rep errors."""
         if not self.is_provider_ready():
             return None
 
@@ -954,7 +1238,7 @@ class FreeAndLocalLLMManager:
                         "content": (
                             f"Your CadQuery script failed to execute with the following error:\n"
                             f"```\n{err_msg[-1200:]}\n```\n"
-                            "Please fix the error, use `fc.box`, `fc.cylinder`, `fc.cut_through_hole` to avoid "
+                            "Please fix the error, use `fc.box`, `fc.cylinder`, `fc.cut_through_hole`, `fc.engrave_text` to avoid "
                             "workplane selector crashes, and return ONLY the complete corrected Python script."
                         ),
                     }
@@ -979,7 +1263,6 @@ class FreeAndLocalLLMManager:
                     )
                     return f"{self.provider_id}:{self.model}", code, repair_logs
 
-            # Feed B-Rep topology & CADTests diagnostic back for self-correction
             diag = tests.format_feedback_for_agent() + "\n" + brep.to_prompt_table(max_faces=10)
             repair_logs.append(
                 f"Attempt {attempt}: B-Rep compiled but CADTests pass_rate={tests.pass_rate*100:.0f}% -> refining"
@@ -1006,19 +1289,32 @@ class FreeAndLocalLLMManager:
         instruction: str,
         prompt_context: str = "",
         prefer_llm: bool = False,
+        selected_face: Optional[Dict[str, Any]] = None,
         max_attempts: int = 2,
     ) -> Tuple[str, str, List[str]]:
         """Iteratively edit an existing 3D CAD script from a conversational natural-language instruction.
 
-        1. Always runs the deterministic `apply_nl_delta_offline` editor first (0ms latency, guaranteed valid).
+        1. Runs the deterministic `apply_nl_delta_offline` editor first (including 3D text engraving/embossing
+           and clicked-face aware operations).
         2. If `prefer_llm` is True (or if `apply_nl_delta_offline` found no explicit pattern match) and
            the active LLM provider is ready, prompts the LLM with self-correction and falls back to
            `apply_nl_delta_offline` so edits NEVER fail.
         """
-        det_tag, det_code, det_logs = apply_nl_delta_offline(current_code, instruction)
+        det_tag, det_code, det_logs = apply_nl_delta_offline(
+            current_code,
+            instruction,
+            selected_face=selected_face,
+        )
         no_det_match = any("no delta tokens matched" in lg or "Preserved last valid" in lg for lg in det_logs)
 
         if (prefer_llm or no_det_match) and self.is_provider_ready():
+            face_ctx = ""
+            if selected_face:
+                face_ctx = (
+                    f"CURRENTLY SELECTED 3D B-REP FACE IN VIEWPORT:\n"
+                    f"face_id={selected_face.get('face_id')}, geom_type={selected_face.get('geom_type')}, "
+                    f"center={selected_face.get('center')}, normal={selected_face.get('normal')}\n\n"
+                )
             edit_messages: List[Dict[str, Any]] = [
                 {"role": "system", "content": CAD_SYNTHESIS_SYSTEM_PROMPT},
                 {
@@ -1026,9 +1322,11 @@ class FreeAndLocalLLMManager:
                     "content": (
                         f"CURRENT WORKING CADQUERY SCRIPT:\n```python\n{current_code}\n```\n\n"
                         + (f"PART CONTEXT: {prompt_context}\n\n" if prompt_context else "")
+                        + face_ctx
                         + f"USER EDIT INSTRUCTION:\n{instruction}\n\n"
-                        "Modify `PARAMS` and/or `build(p=PARAMS)` to fulfill the user's edit instruction while "
-                        "preserving all other existing geometry. Return ONLY the complete updated Python script."
+                        "Modify `PARAMS` and/or `build(p=PARAMS)` (using `fc.engrave_text`, `fc.emboss_text`, "
+                        "`fc.cut_through_hole`, `fc.cylinder`, `fc.box`, etc.) to fulfill the user's edit instruction "
+                        "while preserving all other existing geometry. Return ONLY the complete updated Python script."
                     ),
                 },
             ]
@@ -1068,3 +1366,4 @@ def get_default_llm_manager() -> FreeAndLocalLLMManager:
     if _DEFAULT_LLM_MANAGER is None:
         _DEFAULT_LLM_MANAGER = FreeAndLocalLLMManager()
     return _DEFAULT_LLM_MANAGER
+

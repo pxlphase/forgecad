@@ -288,3 +288,72 @@ def test_studio_v2_3d_viewport_direct_ops_and_chat_edit() -> None:
     assert r_cfg.status_code == 200
     assert r_cfg.json()["active_provider"] == "ollama_local"
 
+
+def test_studio_v21_3d_text_engraving_embossing_and_model_catalog() -> None:
+    """Verify Studio v2.1 3D text engraving/embossing on clicked and named faces + 2025/2026 model catalog."""
+    from fastapi.testclient import TestClient
+    from forgecad.app.server import app
+
+    client = TestClient(app)
+
+    # 1. Verify `/api/models/catalog` returns newest 2025/2026 Ollama + HF open/gated models
+    r_cat = client.get("/api/models/catalog")
+    assert r_cat.status_code == 200
+    cat = r_cat.json()
+    ollama_names = [m["model"] for m in cat["rtx_4060_recommended"]]
+    hf_repos = [m["repo_id"] for m in cat["hf_open_weight_cad_models"]]
+    assert "qwen3:8b" in ollama_names
+    assert "deepseek-r1:8b" in ollama_names
+    assert "ADSKAILab/Zero-To-CAD-Qwen3-VL-2B" in hf_repos
+    assert "gudo7208/CAD-Coder" in hf_repos
+    assert any(m["gated"] for m in cat["hf_open_weight_cad_models"])
+
+    # 2. Generate a simple block (`6` faces) and test conversational `"engrave some word on certain face"` with clicked face
+    r_box = client.post(
+        "/api/generate",
+        json={"part_name": "engrave_block", "prompt": "Create a rectangular block 90 x 60 x 20 mm.", "n_candidates": 1},
+    )
+    assert r_box.status_code == 200
+    box_data = r_box.json()
+    base_faces = box_data["scene_3d"]["summary"]["num_faces"]
+    assert base_faces == 6
+
+    # Pick the front face (-Y normal) from the 3D scene
+    front_face = min(box_data["scene_3d"]["face_groups"], key=lambda fg: fg["center"][1])
+
+    # Conversational edit: exact user phrase `"engrave some word on certain face"` with `selected_face`
+    r_chat_engrave = client.post(
+        "/api/chat_edit",
+        json={
+            "part_name": "engrave_block",
+            "current_code": box_data["final_code"],
+            "instruction": "engrave some word on certain face",
+            "selected_face": front_face,
+        },
+    )
+    assert r_chat_engrave.status_code == 200, r_chat_engrave.text
+    eng_data = r_chat_engrave.json()
+    assert eng_data["success"] is True
+    assert eng_data["is_valid_brep"] is True
+    # 3D engraved letters add dozens of B-Rep faces to the solid
+    assert eng_data["scene_3d"]["summary"]["num_faces"] > base_faces + 20
+    assert "feat1_text_size" in eng_data["final_params"]
+    assert "feat1_text_depth" in eng_data["final_params"]
+
+    # 3. Direct operation: `emboss_text` on Top face (+Z)
+    r_emboss = client.post(
+        "/api/direct_op",
+        json={
+            "part_name": "engrave_block",
+            "code": box_data["final_code"],
+            "op_type": "emboss_text",
+            "op_params": {"text": "V2", "font_size": 12.0, "height": 2.0, "face": "top"},
+        },
+    )
+    assert r_emboss.status_code == 200, r_emboss.text
+    emb_data = r_emboss.json()
+    assert emb_data["success"] is True
+    assert emb_data["is_valid_brep"] is True
+    assert emb_data["scene_3d"]["summary"]["num_faces"] > base_faces + 10
+
+

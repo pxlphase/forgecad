@@ -56,8 +56,8 @@ from forgecad.vision.renderer import render_diagnostic_sheet
 
 
 app = FastAPI(
-    title="ForgeCAD Studio v2.0: Interactive 3D Agentic CAD Workstation",
-    version="2.0.0",
+    title="ForgeCAD Studio v2.1: Interactive 3D Agentic CAD Workstation",
+    version="2.1.0",
 )
 
 ORCHESTRATOR = ForgeCADOrchestrator()
@@ -101,6 +101,7 @@ class ChatEditPayload(BaseModel):
     instruction: str
     prompt_context: str = ""
     prefer_llm: bool = False
+    selected_face: Optional[Dict[str, Any]] = None
 
 
 class BackendConfigPayload(BaseModel):
@@ -108,8 +109,15 @@ class BackendConfigPayload(BaseModel):
     api_key: Optional[str] = None
     base_url: Optional[str] = None
     model: Optional[str] = None
+    hf_token: Optional[str] = None
     enable_local_hf: Optional[bool] = None
     hf_model_id: Optional[str] = None
+
+
+class DownloadModelPayload(BaseModel):
+    source_type: str = "ollama"
+    model_id: str
+    hf_token: Optional[str] = None
 
 
 class EvaluatePayload(BaseModel):
@@ -221,8 +229,8 @@ def health_check() -> Dict[str, Any]:
     active_url, _ = ORCHESTRATOR.backend.llm_manager.get_active_endpoint_and_key()
     return {
         "status": "ok",
-        "version": "2.0.0",
-        "service": "ForgeCAD Studio v2.0 — Interactive 3D Agentic CAD Engine",
+        "version": "2.1.0",
+        "service": "ForgeCAD Studio v2.1 — Interactive 3D Agentic CAD Engine",
         "vlm_api_configured": ORCHESTRATOR.backend.vlm.is_available() or llm_status["is_ready"],
         "vlm_base_url": active_url,
         "vlm_model": llm_status["active_model"],
@@ -235,10 +243,31 @@ def health_check() -> Dict[str, Any]:
         "supported_direct_ops": list(SUPPORTED_DIRECT_OPS),
         "rag_templates_loaded": len(get_default_rag_library().templates),
         "outputs_dir": str(WORKSPACE_OUT),
-        "rtx4060_recommended_models": RECOMMENDED_MODELS_RTX4060,
+        "rtx4060_recommended_models": llm_status["rtx_4060_recommended"],
+        "hf_open_weight_cad_models": llm_status["hf_open_weight_cad_models"],
         "server_gpu_recommended_models": RECOMMENDED_MODELS_SERVER_GPU,
         "recommended_datasets": RECOMMENDED_DATASETS,
     }
+
+
+@app.get("/api/models/catalog")
+def get_models_catalog() -> Dict[str, Any]:
+    """Return all newest 2025/2026 free cloud, local RTX 4060 Ollama, and Hugging Face CAD/VLM models (including gated models)."""
+    return ORCHESTRATOR.backend.llm_manager.get_status()
+
+
+@app.post("/api/models/download")
+def download_model_weights(payload: DownloadModelPayload) -> Dict[str, Any]:
+    """Download an Ollama model (`ollama pull`) or Hugging Face CAD/VLM repository (`snapshot_download` with optional `hf_token`)."""
+    res = ORCHESTRATOR.backend.llm_manager.download_cad_model_weights(
+        source_type=payload.source_type,
+        model_id=payload.model_id,
+        hf_token=payload.hf_token,
+        models_dir=str(REPO_ROOT / "models"),
+    )
+    if not res.get("success"):
+        raise HTTPException(status_code=400, detail=res.get("error") or "Model download failed.")
+    return res
 
 
 @app.post("/api/config")
@@ -249,6 +278,7 @@ def update_backend_config(payload: BackendConfigPayload) -> Dict[str, Any]:
         model=payload.model.strip() if payload.model and payload.model.strip() else None,
         api_key=payload.api_key.strip() if payload.api_key is not None else None,
         base_url=payload.base_url.strip() if payload.base_url and payload.base_url.strip() else None,
+        hf_token=payload.hf_token.strip() if payload.hf_token is not None else None,
     )
     if payload.provider is not None:
         # Enable LLM self-correction candidate generation when user explicitly configures a provider
@@ -381,6 +411,7 @@ def execute_chat_edit(payload: ChatEditPayload) -> Dict[str, Any]:
         instruction=payload.instruction,
         prompt_context=payload.prompt_context,
         prefer_llm=payload.prefer_llm,
+        selected_face=payload.selected_face,
     )
     return _compile_export_and_package(
         code=updated_code,
@@ -390,6 +421,7 @@ def execute_chat_edit(payload: ChatEditPayload) -> Dict[str, Any]:
         skip_diag_render=False,
         extra_fields={
             "edit_logs": edit_logs,
+            "operation_summary": "; ".join(edit_logs) if edit_logs else f"Applied edit: {payload.instruction}",
         },
     )
 

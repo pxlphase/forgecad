@@ -672,6 +672,7 @@ class HybridEnsembleBackend(ModelBackend):
         instruction: str,
         prompt_context: str = "",
         prefer_llm: bool = False,
+        selected_face: Optional[Dict[str, Any]] = None,
     ) -> Tuple[str, str, List[str]]:
         """Edit an existing parametric CadQuery script using `FreeAndLocalLLMManager` + `apply_nl_delta_offline`."""
         return self.llm_manager.chat_edit_cad_code(
@@ -679,6 +680,7 @@ class HybridEnsembleBackend(ModelBackend):
             instruction=instruction,
             prompt_context=prompt_context,
             prefer_llm=prefer_llm,
+            selected_face=selected_face,
         )
 
     def generate_candidates(

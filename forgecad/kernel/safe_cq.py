@@ -343,6 +343,157 @@ class SafeCADHelper:
                 )
         return res
 
+    @classmethod
+    def snap_to_surface_if_origin(
+        cls,
+        part: cq.Workplane,
+        point: Optional[Tuple[float, float, float]] = None,
+        normal: Tuple[float, float, float] = (0.0, 0.0, 1.0),
+        face_name: Optional[str] = None,
+    ) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+        """Resolve a surface point `(cx, cy, cz)` and outward unit normal `(nx, ny, nz)` on `part`.
+
+        If `face_name` (`top`, `bottom`, `front`, `back`, `left`, `right`) is given or `point` is at
+        the interior origin `(0, 0, 0)`, projects the point onto the outer bounding-box face of `part`
+        along `normal` so surface cuts, engravings, pockets, and bosses always land on the outer skin.
+        """
+        face_map = {
+            "top": (0.0, 0.0, 1.0),
+            "+z": (0.0, 0.0, 1.0),
+            "bottom": (0.0, 0.0, -1.0),
+            "-z": (0.0, 0.0, -1.0),
+            "front": (0.0, -1.0, 0.0),
+            "-y": (0.0, -1.0, 0.0),
+            "back": (0.0, 1.0, 0.0),
+            "+y": (0.0, 1.0, 0.0),
+            "right": (1.0, 0.0, 0.0),
+            "+x": (1.0, 0.0, 0.0),
+            "left": (-1.0, 0.0, 0.0),
+            "-x": (-1.0, 0.0, 0.0),
+        }
+        if face_name and str(face_name).strip().lower() in face_map:
+            normal = face_map[str(face_name).strip().lower()]
+
+        nx, ny, nz = float(normal[0]), float(normal[1]), float(normal[2])
+        n_len = math.sqrt(nx * nx + ny * ny + nz * nz)
+        if n_len > 1e-9:
+            nx, ny, nz = nx / n_len, ny / n_len, nz / n_len
+        else:
+            nx, ny, nz = 0.0, 0.0, 1.0
+
+        try:
+            bb = part.val().BoundingBox()
+            bb_cx = 0.5 * (bb.xmin + bb.xmax)
+            bb_cy = 0.5 * (bb.ymin + bb.ymax)
+            bb_cz = 0.5 * (bb.zmin + bb.zmax)
+        except Exception:
+            return (point or (0.0, 0.0, 0.0)), (nx, ny, nz)
+
+        if point is None or (abs(point[0]) < 1e-4 and abs(point[1]) < 1e-4 and abs(point[2]) < 1e-4):
+            cx, cy, cz = bb_cx, bb_cy, bb_cz
+            if abs(nz) >= max(abs(nx), abs(ny)):
+                cz = bb.zmax if nz >= 0 else bb.zmin
+            elif abs(ny) >= max(abs(nx), abs(nz)):
+                cy = bb.ymax if ny >= 0 else bb.ymin
+            else:
+                cx = bb.xmax if nx >= 0 else bb.xmin
+            return (float(cx), float(cy), float(cz)), (nx, ny, nz)
+
+        return (float(point[0]), float(point[1]), float(point[2])), (nx, ny, nz)
+
+    @staticmethod
+    def _text_workplane(
+        surface_point: Tuple[float, float, float],
+        outward_normal: Tuple[float, float, float],
+        offset_along_normal: float = 0.0,
+    ) -> cq.Workplane:
+        """Create a properly oriented `cq.Workplane` tangent to `outward_normal` for 3D text."""
+        nx, ny, nz = outward_normal
+        n_vec = cq.Vector(nx, ny, nz).normalized()
+        origin = cq.Vector(*surface_point) + n_vec * float(offset_along_normal)
+
+        if abs(nz) >= 0.85:
+            x_dir = cq.Vector(1.0, 0.0, 0.0) if nz >= 0 else cq.Vector(-1.0, 0.0, 0.0)
+        elif abs(ny) >= 0.85:
+            x_dir = cq.Vector(1.0, 0.0, 0.0) if ny < 0 else cq.Vector(-1.0, 0.0, 0.0)
+        elif abs(nx) >= 0.85:
+            x_dir = cq.Vector(0.0, 1.0, 0.0) if nx > 0 else cq.Vector(0.0, -1.0, 0.0)
+        else:
+            up = cq.Vector(0.0, 0.0, 1.0)
+            x_dir = up.cross(n_vec)
+            if x_dir.Length < 1e-6:
+                x_dir = cq.Vector(1.0, 0.0, 0.0)
+            else:
+                x_dir = x_dir.normalized()
+
+        plane = cq.Plane(origin=origin, xDir=x_dir, normal=n_vec)
+        return cq.Workplane(plane)
+
+    @classmethod
+    def engrave_text(
+        cls,
+        part: cq.Workplane,
+        text: str = "FORGECAD",
+        font_size: float = 10.0,
+        depth: float = 1.5,
+        center: Optional[Tuple[float, float, float]] = None,
+        normal: Tuple[float, float, float] = (0.0, 0.0, 1.0),
+        face: Optional[str] = None,
+    ) -> cq.Workplane:
+        """Engrave (subtractively cut) 3D text into a clicked face or named datum face (`top`, `front`, etc.)."""
+        clean_text = str(text or "FORGECAD").strip()[:24] or "FORGECAD"
+        surf_pt, out_n = cls.snap_to_surface_if_origin(part, point=center, normal=normal, face_name=face)
+        depth_val = max(0.3, float(depth))
+        fsize = max(3.0, float(font_size))
+        try:
+            # Start at `surf_pt - out_n * depth_val` and extrude outward by `depth_val + 0.4` so it cleanly cuts the skin
+            wp = cls._text_workplane(surf_pt, out_n, offset_along_normal=-depth_val)
+            txt_solid = wp.text(
+                clean_text,
+                fontsize=fsize,
+                distance=depth_val + 0.4,
+                combine=False,
+                clean=True,
+                halign="center",
+                valign="center",
+            )
+            return part.cut(txt_solid)
+        except Exception:
+            return part
+
+    @classmethod
+    def emboss_text(
+        cls,
+        part: cq.Workplane,
+        text: str = "FORGECAD",
+        font_size: float = 10.0,
+        height: float = 2.0,
+        center: Optional[Tuple[float, float, float]] = None,
+        normal: Tuple[float, float, float] = (0.0, 0.0, 1.0),
+        face: Optional[str] = None,
+    ) -> cq.Workplane:
+        """Emboss (additively union) raised 3D text onto a clicked face or named datum face (`top`, `front`, etc.)."""
+        clean_text = str(text or "FORGECAD").strip()[:24] or "FORGECAD"
+        surf_pt, out_n = cls.snap_to_surface_if_origin(part, point=center, normal=normal, face_name=face)
+        h_val = max(0.4, float(height))
+        fsize = max(3.0, float(font_size))
+        try:
+            # Start slightly inside the skin (`-0.2 mm`) and extrude outward by `h_val + 0.2` for a watertight union
+            wp = cls._text_workplane(surf_pt, out_n, offset_along_normal=-0.2)
+            txt_solid = wp.text(
+                clean_text,
+                fontsize=fsize,
+                distance=h_val + 0.2,
+                combine=False,
+                clean=True,
+                halign="center",
+                valign="center",
+            )
+            return part.union(txt_solid)
+        except Exception:
+            return part
+
+
 
 @dataclass
 class ExecutionResult:

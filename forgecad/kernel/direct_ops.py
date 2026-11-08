@@ -28,6 +28,8 @@ SUPPORTED_DIRECT_OPS: Tuple[str, ...] = (
     "polar_holes",
     "rect_holes",
     "cut_slot",
+    "engrave_text",
+    "emboss_text",
     "fillet",
     "chamfer",
     "shell",
@@ -52,6 +54,24 @@ def _resolve_face_frame(
     """Resolve 3D center `(cx, cy, cz)` and outward normal/axis `(nx, ny, nz)`."""
     cx, cy, cz = 0.0, 0.0, 0.0
     nx, ny, nz = 0.0, 0.0, 1.0
+
+    face_name = str(op_params.get("face", "")).strip().lower()
+    face_normals = {
+        "top": (0.0, 0.0, 1.0),
+        "+z": (0.0, 0.0, 1.0),
+        "bottom": (0.0, 0.0, -1.0),
+        "-z": (0.0, 0.0, -1.0),
+        "front": (0.0, -1.0, 0.0),
+        "-y": (0.0, -1.0, 0.0),
+        "back": (0.0, 1.0, 0.0),
+        "+y": (0.0, 1.0, 0.0),
+        "right": (1.0, 0.0, 0.0),
+        "+x": (1.0, 0.0, 0.0),
+        "left": (-1.0, 0.0, 0.0),
+        "-x": (-1.0, 0.0, 0.0),
+    }
+    if face_name in face_normals:
+        nx, ny, nz = face_normals[face_name]
 
     if selected_face:
         c = selected_face.get("center")
@@ -188,6 +208,7 @@ def _build_feature_snippet(
     """Generate `(added_params, feature_code_block)` for feature `n` and `op_type`."""
     fn_name = f"_apply_feature_{n}"
     added_params: Dict[str, Any] = {}
+    face_name = str(op_params.get("face", "")).strip().lower() or None
 
     if op_type == "through_hole":
         center, axis = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=True)
@@ -229,11 +250,8 @@ def _build_feature_snippet(
 
     elif op_type == "blind_hole":
         center, normal = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=False)
-        if selected_face is None and "center" not in op_params and "cz" not in op_params:
-            center = (0.0, 0.0, 5.0)
         diam = float(op_params.get("diameter", op_params.get("hole_diameter", 8.0)))
         depth = float(op_params.get("depth", op_params.get("hole_depth", 10.0)))
-        inward = (round(-normal[0], 4), round(-normal[1], 4), round(-normal[2], 4))
 
         k_d = f"feat{n}_hole_d"
         k_depth = f"feat{n}_hole_depth"
@@ -241,22 +259,21 @@ def _build_feature_snippet(
         added_params[k_depth] = round(depth, 4)
 
         body = f"""def {fn_name}(part, p):
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _inward = (-_out_n[0], -_out_n[1], -_out_n[2])
     return fc.cut_blind_hole(
         part,
         diameter=float(p.get("{k_d}", {diam})),
         depth=float(p.get("{k_depth}", {depth})),
-        surface_point={center},
-        inward_normal={inward},
+        surface_point=_pt,
+        inward_normal=_inward,
     )"""
 
     elif op_type == "counterbore_hole":
         center, normal = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=False)
-        if selected_face is None and "center" not in op_params and "cz" not in op_params:
-            center = (0.0, 0.0, 5.0)
         hole_d = float(op_params.get("hole_diameter", op_params.get("diameter", 6.0)))
         cbore_d = float(op_params.get("cbore_diameter", max(hole_d * 1.8, hole_d + 4.0)))
         cbore_depth = float(op_params.get("cbore_depth", 4.0))
-        inward = (round(-normal[0], 4), round(-normal[1], 4), round(-normal[2], 4))
 
         k_hd = f"feat{n}_hole_d"
         k_cd = f"feat{n}_cbore_d"
@@ -266,13 +283,15 @@ def _build_feature_snippet(
         added_params[k_cdepth] = round(cbore_depth, 4)
 
         body = f"""def {fn_name}(part, p):
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _inward = (-_out_n[0], -_out_n[1], -_out_n[2])
     return fc.cut_counterbore_global(
         part,
         hole_diameter=float(p.get("{k_hd}", {hole_d})),
         cbore_diameter=float(p.get("{k_cd}", {cbore_d})),
         cbore_depth=float(p.get("{k_cdepth}", {cbore_depth})),
-        surface_point={center},
-        inward_normal={inward},
+        surface_point=_pt,
+        inward_normal=_inward,
     )"""
 
     elif op_type == "extrude_boss":
@@ -293,8 +312,9 @@ def _build_feature_snippet(
             added_params[k_dy] = round(dy, 4)
             added_params[k_h] = round(height, 4)
             body = f"""def {fn_name}(part, p):
-    _c = cq.Vector{center}
-    _n = cq.Vector{normal}.normalized()
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _c = cq.Vector(*_pt)
+    _n = cq.Vector(*_out_n).normalized()
     _plane = cq.Plane(origin=_c - _n * 0.5, normal=_n)
     _boss = cq.Workplane(_plane).box(
         float(p.get("{k_dx}", {dx})),
@@ -309,8 +329,9 @@ def _build_feature_snippet(
             added_params[k_d] = round(diam, 4)
             added_params[k_h] = round(height, 4)
             body = f"""def {fn_name}(part, p):
-    _c = cq.Vector{center}
-    _n = cq.Vector{normal}.normalized()
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _c = cq.Vector(*_pt)
+    _n = cq.Vector(*_out_n).normalized()
     _solid = cq.Solid.makeCylinder(
         float(p.get("{k_d}", {diam})) / 2.0,
         float(p.get("{k_h}", {height})) + 0.5,
@@ -321,10 +342,7 @@ def _build_feature_snippet(
 
     elif op_type == "cut_pocket":
         center, normal = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=False)
-        if selected_face is None and "center" not in op_params and "cz" not in op_params:
-            center = (0.0, 0.0, 5.0)
         depth = float(op_params.get("depth", 5.0))
-        inward = (round(-normal[0], 4), round(-normal[1], 4), round(-normal[2], 4))
         is_circular = (
             ("diameter" in op_params or op_params.get("pocket_type") in ("circle", "circular"))
             and "width" not in op_params
@@ -336,12 +354,14 @@ def _build_feature_snippet(
             added_params[k_d] = round(diam, 4)
             added_params[k_depth] = round(depth, 4)
             body = f"""def {fn_name}(part, p):
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _inward = (-_out_n[0], -_out_n[1], -_out_n[2])
     return fc.cut_blind_hole(
         part,
         diameter=float(p.get("{k_d}", {diam})),
         depth=float(p.get("{k_depth}", {depth})),
-        surface_point={center},
-        inward_normal={inward},
+        surface_point=_pt,
+        inward_normal=_inward,
     )"""
         else:
             width = float(op_params.get("width", op_params.get("dx", 16.0)))
@@ -352,8 +372,9 @@ def _build_feature_snippet(
             added_params[k_l] = round(length, 4)
             added_params[k_depth] = round(depth, 4)
             body = f"""def {fn_name}(part, p):
-    _c = cq.Vector{center}
-    _inward = cq.Vector{inward}.normalized()
+    _pt, _out_n = fc.snap_to_surface_if_origin(part, point={center}, normal={normal}, face_name={repr(face_name)})
+    _c = cq.Vector(*_pt)
+    _inward = cq.Vector(-_out_n[0], -_out_n[1], -_out_n[2]).normalized()
     _plane = cq.Plane(origin=_c - _inward * 0.05, normal=_inward)
     _cutter = cq.Workplane(_plane).box(
         float(p.get("{k_w}", {width})),
@@ -443,6 +464,50 @@ def _build_feature_snippet(
     _plane = cq.Plane(origin=_start, normal=_inward)
     _slot = cq.Workplane(_plane).slot2D(_l, _w).extrude(_ext)
     return part.cut(_slot)"""
+
+    elif op_type == "engrave_text":
+        center, normal = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=False)
+        text_val = str(op_params.get("text", "FORGECAD")).strip()[:24] or "FORGECAD"
+        font_size = float(op_params.get("font_size", op_params.get("size", 11.0)))
+        depth = float(op_params.get("depth", 1.5))
+
+        k_fs = f"feat{n}_text_size"
+        k_dp = f"feat{n}_text_depth"
+        added_params[k_fs] = round(font_size, 4)
+        added_params[k_dp] = round(depth, 4)
+
+        body = f"""def {fn_name}(part, p):
+    return fc.engrave_text(
+        part,
+        text={repr(text_val)},
+        font_size=float(p.get("{k_fs}", {font_size})),
+        depth=float(p.get("{k_dp}", {depth})),
+        center={center},
+        normal={normal},
+        face={repr(face_name)},
+    )"""
+
+    elif op_type == "emboss_text":
+        center, normal = _resolve_face_frame(op_params, selected_face, prefer_cylinder_axis=False)
+        text_val = str(op_params.get("text", "FORGECAD")).strip()[:24] or "FORGECAD"
+        font_size = float(op_params.get("font_size", op_params.get("size", 11.0)))
+        height = float(op_params.get("height", op_params.get("depth", 2.0)))
+
+        k_fs = f"feat{n}_text_size"
+        k_ht = f"feat{n}_text_height"
+        added_params[k_fs] = round(font_size, 4)
+        added_params[k_ht] = round(height, 4)
+
+        body = f"""def {fn_name}(part, p):
+    return fc.emboss_text(
+        part,
+        text={repr(text_val)},
+        font_size=float(p.get("{k_fs}", {font_size})),
+        height=float(p.get("{k_ht}", {height})),
+        center={center},
+        normal={normal},
+        face={repr(face_name)},
+    )"""
 
     elif op_type == "fillet":
         radius = float(op_params.get("radius", 2.0))
