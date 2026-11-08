@@ -29,3 +29,7 @@ dependencies = [
 
 [project.scripts]
 forgecad = "forgecad.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["forgecad*"]
