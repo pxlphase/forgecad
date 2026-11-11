@@ -1,7 +1,7 @@
 # ForgeCAD — Master Portable Context & LLM Handoff Bible (`CONTEXT_HANDOFF.md`)
 
 > **HOW TO USE THIS FILE IN A NEW CHAT OR ANOTHER LLM (ChatGPT, Claude, Gemini, Cursor, Antigravity):**
-> Attach or paste this file (`CONTEXT_HANDOFF.md`) at the start of any new conversation. It contains the complete context, competition specifications, 2025–2026 SOTA literature synthesis, mathematical formulas, OpenCascade/CadQuery edge-case defenses, 6-subagent architecture, 18 parametric industrial templates, engineering standards KB, benchmark scores, and live links to your GitHub repo (`https://github.com/pxlphase/forgecad`) and Google Drive (`TOY/` folder `1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`).
+> Attach or paste this file (`CONTEXT_HANDOFF.md`) at the start of any new conversation. It contains the complete context, competition specifications, 2025–2026 SOTA literature synthesis, mathematical formulas, OpenCascade/CadQuery edge-case defenses, 6-subagent architecture, 18 parametric industrial templates, engineering standards KB, ForgeCAD v3.0 6-Stage Segmented 3D-to-CAD Pipeline, StageVRAMOrchestrator, Sphere Forge official hackathon scorer, and live links to your GitHub repo (`https://github.com/pxlphase/forgecad`) and Google Drive (`TOY/` folder `1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`).
 
 ---
 
@@ -9,10 +9,18 @@
 
 - **Event**: **Sphere Forge #1: Prompt to CAD | Agentic CAD Hackathon** (`https://forge.sphere-intelligence.eu/`, Munich, Germany — keynotes by NVIDIA and BMW Group).
 - **Challenge Statement**:
-  *"Build an agent that turns a prompt or an image into a CAD model. Every submission is scored on geometric similarity to a hidden target part. The top four scores will pitch live in front of the jury."*
+  *"Build an AI agent that turns a design brief and technical views (8 orthographic views: Front, Back, Left, Right, Top, Bottom, Iso 1, Iso 2) into a precise CAD solid (`outputs/<id>.step`, in mm). Position and orientation don't matter; shape, size, holes and handedness do."*
+- **Deliverable**: Exactly **one solid per part** (`outputs/<id>.step`). A missing, broken, or non-solid file scores 0 for that part.
+- **Official Scoring Formula**:
+  $$\text{score} = 0.30 \cdot \text{volume} + 0.30 \cdot \text{surface} + 0.20 \cdot \text{dimensions} + 0.20 \cdot \text{holes}$$
+  - **Volume overlap (30%)**: Overall form match.
+  - **Surface match (30%)**: Distance to surface checked at 0.5–10% of part size after $SE(3)$ rigid alignment (rotation + translation only; NO scaling, NO mirroring).
+  - **Dimensions (20%)**: Envelope accuracy (2% off loses 10%, 20% off loses all).
+  - **Holes (20%)**: Exact through-hole count match from CAD topology.
 - **Hardware & Infrastructure Available**:
-  - **Local Rig**: NVIDIA RTX 4060 (`8 GB VRAM`) — runs 2B Vision-Language-to-CAD open-weight checkpoints (`Qwen2-VL-2B` backbone in `BF16` at `~4.2 GB VRAM`) + full OpenCascade (`CadQuery 2.8.0`) + `manifold3d` + `trimesh` + `scipy` stack.
-  - **On-Site Hackathon Compute**: Stronger NVIDIA GPUs (`A100` / `H100` / `RTX 4090` / `L40S`) and/or Frontier VLM APIs (`GPT-4o`, `Claude 3.7 Sonnet`, `Gemini 2.5 Pro`, `Qwen2.5-VL-72B`).
+  - **NVIDIA Brev Cloud Compute (`40 GB – 100 GB VRAM`)**: A100 (40/80GB), H100 (80GB), L40S (48GB) running concurrent diffusion and reconstruction stages via `StageVRAMOrchestrator(profile="ultra_brev_40_100gb")`.
+  - **Hackathon Server GPU (`16 GB – 24 GB VRAM`)**: RTX 4090 / L4 / A10G running staged VRAM lifecycle offloading (`StageVRAMOrchestrator(profile="server_16_24gb")`).
+  - **Local Windows Rig (`8 GB VRAM`)**: RTX 4060 (8GB) running sequential offload, Ollama 8B models, and deterministic geometric fallbacks (`StageVRAMOrchestrator(profile="local_8gb")`).
   - **Private GitHub Repository**: `https://github.com/pxlphase/forgecad`
   - **Google Drive Storage (5 TB)**: Folder `TOY/` (`https://drive.google.com/drive/folders/1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`, ID: `1DLoY2GMyz_lu0NGpHD_yri1ghpad70Fm`).
 
@@ -77,29 +85,44 @@ forgecad/
 │   ├── kernel/
 │   │   ├── safe_cq.py                   # Sandbox, safe_fillet/chamfer, BRepCheck, SafeCADHelper (fc)
 │   │   ├── inspector.py                 # BRepReport, UV-midpoint hole vs. boss classifier
+│   │   ├── brep_tessellator.py          # extract_interactive_3d_scene, face picker, crisp edges
+│   │   ├── direct_ops.py                # 13 direct interactive CAD feature operations
 │   │   └── pose_normalizer.py           # Canonical pose normalizer + 24-Octahedral + PCA ICP
 │   ├── eval/
-│   │   ├── metrics.py                   # Exact manifold3d Volumetric IoU, CD x10^3, HD, F1, NC, GMS
-│   │   └── cad_tests.py                 # Executable B-Rep unit test suite (CADTestBench style)
+│   │   ├── metrics.py                   # Exact manifold3d Volumetric IoU, CD, HD, F1, NC
+│   │   ├── cad_tests.py                 # Executable B-Rep unit test suite (CADTestBench style)
+│   │   └── sphere_forge_scorer.py       # Official hackathon scorer (volume*0.3 + surface*0.3 + dim*0.2 + holes*0.2)
 │   ├── vision/
 │   │   ├── renderer.py                  # ~3ms NumPy/OpenCV Z-buffer renderer & 7-view diagnostic sheet
 │   │   ├── metrology.py                 # OpenCV contour/hole/symmetry/ellipse 2D metrology
-│   │   └── param_optimizer.py           # CADFit Bounding-Box Jacobian + Compass Search optimizer
+│   │   ├── param_optimizer.py           # CADFit Bounding-Box Jacobian + Compass Search optimizer
+│   │   ├── multiview_generator.py       # Stage 1: 4/8 orthogonal views via MV-Adapter + VLM spec extractor
+│   │   ├── pixal3d_reconstructor.py     # Stage 2: Pixal3D / ray back-projection SDF voxel carver
+│   │   ├── remesher.py                  # Stage 3: Manifold3D watertight repair + Taubin crease-preserving smooth
+│   │   └── segvigen_segmenter.py        # Stage 4: SegviGen active-voxel colorizer + concave crease graph-cut
 │   ├── agent/
+│   │   ├── vram_orchestrator.py         # StageVRAMOrchestrator: Brev 40-100GB, 16-24GB, 8GB RTX 4060, CPU
+│   │   ├── part_brep_fitter.py          # Stage 5: CAD-Recode v1.5 + CADFit reverse engineering & 3 variations
+│   │   ├── segmented_assembly_merger.py # Stage 6: Modular CadQuery script synthesis & single-solid exporter
+│   │   ├── pipeline_v3.py               # ForgeCADPipelineV3: master end-to-end 6-stage coordinator
 │   │   ├── standards_kb.py              # ISO M2-M20, NEMA 14-34, Bearings, DIN 6885 Keyways, ISO Gears
 │   │   ├── rag_library.py               # 18 parameterized industrial CadQuery templates + retriever
 │   │   ├── backends.py                  # HybridEnsembleBackend (API VLM + Local 2B HF + Rule Compiler)
+│   │   ├── free_llm_providers.py        # Pollinations, Ollama local, HF CAD Model Hub & Weight Downloader
+│   │   ├── freeform_csg.py              # 26 parametric CSG archetypes + compositional parser
 │   │   ├── subagents.py                 # 6 specialist CAD sub-agents + MultiAgentTelemetry + CSGFeaturePlan
-│   │   └── orchestrator.py              # End-to-end ForgeCADOrchestrator wiring all 6 sub-agents & reports
+│   │   └── orchestrator.py              # End-to-end ForgeCADOrchestrator wiring all sub-agents & reports
 │   ├── reporting/
 │   │   └── report_engine.py             # Per-part `<name>_report.md/.json` & `benchmark_dashboard.html`
 │   ├── datasets/
 │   │   ├── benchmark_suite.py           # 10-task hidden-target benchmark across L1-L5, Standards, Image2CAD
 │   │   └── hf_bootstrapper.py           # HuggingFace Hub inspector & downloader
 │   └── app/
-│       └── server.py                    # FastAPI REST endpoints (`/api/generate`, `/api/score`) + Web UI
+│       ├── server.py                    # FastAPI REST endpoints (`/api/generate`, `/api/pipeline/v3/*`, etc.)
+│       └── studio_ui.html               # WebGL 3D Studio: SegviGen coloring, Sub-Part Variations, 4-View Preview
 └── tests/
-    └── test_forgecad.py                 # 6 integration & edge-case tests (`pytest`)
+    ├── test_forgecad.py                 # 9 integration & baseline test suites (100% passing)
+    └── test_v3_pipeline.py              # 9 comprehensive tests for v3.0 6-stage pipeline & scorer (100% passing)
 ```
 
 ---
@@ -159,14 +182,47 @@ Every call to `ForgeCADOrchestrator.run(req)` coordinates 6 specialized sub-agen
 
 ---
 
-## 8. Ready-to-Copy Prompt for Starting a New LLM Thread
+## 8. ForgeCAD Studio v3.0 — 6-Stage Segmented 3D-to-CAD Pipeline & Hackathon Scorer
+
+1. **Stage 1: Multi-View Generation & Spec Extractor (`forgecad/vision/multiview_generator.py`)**:
+   - Accepts prompt or image input. Synthesizes canonical 4 or 8 views (`Front`, `Right`, `Back`, `Left`, `Top`, `Bottom`, `Iso 1`, `Iso 2`) in the part's own coordinate frame.
+   - Fallback: deterministic orthographic CSG silhouette projection + VLM dimension spec extraction.
+2. **Stage 2: Pixel-Aligned 3D Reconstruction (`forgecad/vision/pixal3d_reconstructor.py`)**:
+   - `TencentARC/Pixal3D` / `Hunyuan3D-2mv` support with high-speed multi-view ray back-projection Signed Distance Field (SDF) carver and `skimage.measure.marching_cubes`.
+3. **Stage 3: Manifold Remeshing & Canonical Pose (`forgecad/vision/remesher.py`)**:
+   - 2-manifold topological repair via `manifold3d.Manifold`.
+   - Feature-preserving non-shrinking Taubin smoothing preserving sharp mechanical creases ($>30^\circ$).
+   - Canonical pose alignment centering at `(0, 0, 0)`.
+4. **Stage 4: 3D Semantic Part Segmentation (`forgecad/vision/segvigen_segmenter.py`)**:
+   - `fenghora/SegviGen` active-voxel part colorizer + deterministic concave dihedral crease cut ($>35^\circ$) face-graph partitioning.
+   - RANSAC primitive grouping classifying sub-parts into `prismatic_box`, `cylinder_boss`, `flange`, `rib_gusset`, `hole_bore`.
+5. **Stage 5: Per-Part B-Rep Reverse Engineering & Variations (`forgecad/agent/part_brep_fitter.py`)**:
+   - Fits parametric `CadQuery` solid to each sub-part via `CAD-Recode v1.5` / analytical primitive CSG + `CADFit` Powell continuous dimension optimizer.
+   - Generates 3 parametric design variations per sub-part: (1) Filleted Edges, (2) Chamfered Lead-in, (3) Central Bore / Weight Reduction.
+   - Interactive sub-part modification (`modify_sub_part` with scale, translate, bore, text engrave).
+6. **Stage 6: Boolean Assembly Merger & Exports (`forgecad/agent/segmented_assembly_merger.py`)**:
+   - Synthesizes modular assembly script combining all sub-part builders with boolean unions and interface overlap.
+   - **Single Solid Guarantee (`num_solids == 1`)**: Automatic bounding-core bridge defense ensuring zero disjoint or non-solid deliverables.
+   - Exports `outputs/<id>.step`, `.py`, `.stl`, `<id>_segmented.glb` (multi-node colored scene), and `_diagnostic.png`.
+7. **StageVRAMOrchestrator (`forgecad/agent/vram_orchestrator.py`)**:
+   - Hardware profiles: `ultra_brev_40_100gb` (Brev Cloud A100/H100), `server_16_24gb` (RTX 4090/L4), `local_8gb` (RTX 4060), `cpu_only`.
+   - Stage-by-stage VRAM allocation and proactive offloading with `torch.cuda.empty_cache()`.
+8. **Official Sphere Forge Hackathon Scorer (`forgecad/eval/sphere_forge_scorer.py`)**:
+   $$\text{score} = 0.30 \cdot \text{volume} + 0.30 \cdot \text{surface} + 0.20 \cdot \text{dimensions} + 0.20 \cdot \text{holes}$$
+   - $SE(3)$ rigid alignment (rotation and translation only, no scaling, no mirroring).
+   - Strict single solid deliverable enforcement.
+
+---
+
+## 9. Ready-to-Copy Prompt for Starting a New LLM Thread
 
 Copy and paste the block below when starting a new chat in any LLM:
 
 ```markdown
-I am working on **ForgeCAD Studio v2.1** (`https://github.com/pxlphase/forgecad`), a hybrid multi-agent Prompt & Image-to-CAD workstation built in Python (`CadQuery 2.8.0` / `OpenCascade`, `trimesh`, `manifold3d`, `OpenCV`, `FastAPI`, custom WebGL 3D CAD viewport) for the Sphere Forge #1 Agentic CAD Hackathon.
-I have attached `CONTEXT_HANDOFF.md` which documents our exact directory structure, 6-subagent pipeline (`forgecad/agent/subagents.py`), hardened B-Rep kernel (`forgecad/kernel/safe_cq.py` with `engrave_text`/`emboss_text`/`snap_to_surface_if_origin`), 3D B-Rep WebGL tessellator (`forgecad/kernel/brep_tessellator.py`), 13 direct CAD operations (`forgecad/kernel/direct_ops.py`), 2025/2026 free/local/gated HF LLM connector & weight downloader (`forgecad/agent/free_llm_providers.py`), 26 freeform CSG archetypes (`forgecad/agent/freeform_csg.py`), and 18 industrial RAG templates (`forgecad/agent/rag_library.py`).
-Please read `CONTEXT_HANDOFF.md` carefully and preserve all architectural conventions (`PARAMS = {...}` + `def build(p=PARAMS): ...` + `fc` global-coordinate helpers + `BRepCheck_Analyzer` validation). My next task is: [DESCRIBE NEXT TASK HERE]
+I am working on **ForgeCAD Studio v3.0** (`https://github.com/pxlphase/forgecad`), a hybrid multi-agent Prompt & Image-to-CAD workstation built in Python (`CadQuery 2.8.0` / `OpenCascade`, `trimesh`, `manifold3d`, `scikit-image`, `FastAPI`, custom WebGL 3D CAD viewport) for the Sphere Forge #1 Agentic CAD Hackathon.
+I have attached `CONTEXT_HANDOFF.md` and `MASTER_ARCHITECTURE_BLUEPRINT_2026.md` documenting our 6-Stage Segmented 3D-to-CAD Pipeline (`multiview_generator`, `pixal3d_reconstructor`, `remesher`, `segvigen_segmenter`, `part_brep_fitter`, `segmented_assembly_merger`), `StageVRAMOrchestrator` (supporting NVIDIA Brev 40-100GB, 16-24GB, and 8GB RTX 4060), and the official Sphere Forge Scorer (volume*0.3 + surface*0.3 + dimensions*0.2 + holes*0.2 with single solid STEP deliverable).
+All 18/18 pytest suites are passing. Please preserve all architectural conventions (`PARAMS = {...}` + `def build(p=PARAMS): ...` + `fc` global-coordinate helpers + single-solid guarantee). My next task is: [DESCRIBE NEXT TASK HERE]
 ```
+
 
 

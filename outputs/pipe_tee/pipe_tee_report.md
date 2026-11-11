@@ -10,7 +10,7 @@
 | **Selected Backend / Template** | `freeform_csg:pipe_tee_fitting` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 5/5 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `1674.8 ms` |
+| **Total Pipeline Execution Time** | `1750.9 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
@@ -18,8 +18,8 @@
 | :--- | :--- | :---: | :---: | :--- |
 | `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.1 | Extracted 0 standard note(s); modality=text_only |
 | `TopologyPlannerSubAgent` | CSG Feature Tree & Datum Architect | `SUCCESS` | 0.4 | Family=pipe_manifolds | Top RAG=cross_manifold_fitting | +0 additive, -1 subtractive, 0 pattern(s) |
-| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.6 | Synthesized 2 candidate program(s) (['freeform_csg:pipe_tee_fitting', 'parametric_compiler:cross_manifold_fitting']) |
-| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 242.0 | Winner freeform_csg:pipe_tee_fitting: CADTests=100% (5/5), faces=13, holes=2 |
+| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.5 | Synthesized 2 candidate program(s) (['freeform_csg:pipe_tee_fitting', 'parametric_compiler:cross_manifold_fitting']) |
+| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 285.4 | Winner freeform_csg:pipe_tee_fitting: CADTests=100% (5/5), faces=13, holes=2 |
 | `CADFitOptimizationSubAgent` | Derivative-Free Continuous Parameter Optimizer | `SKIPPED` | 0.0 | Direct parametric match (no continuous shift required) |
 | `PoseCanonicalizerAndJudgeSubAgent` | Origin/Scale Canonicalizer & 24-Octahedral ICP Judge | `SUCCESS` | 0.0 | Canonicalized to center; Confidence=100.0% |
 

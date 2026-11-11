@@ -14,15 +14,18 @@
   - Synced `CONTEXT_HANDOFF.md` File ID: `1tNVlizu-RWXVEziT6h7-aCW5gK_A5bAa`
 - **Local Windows Workstation Path**: `C:\Users\HAMTA\Documents\ForgeCAD\forgecad`
 - **Linux Cloud VM Workspace Path**: `/home/antigravity/forgecad`
-- **Hardware Profiles (Must Support Both Seamlessly)**:
-  1. **Hackathon Evaluation / Production GPU (`16 GB – 24 GB+ VRAM`)**: NVIDIA RTX 4090 (24 GB), NVIDIA L4 (24 GB), NVIDIA A10G (24 GB), or A100 (40/80 GB). Can run full multi-view diffusion (`MV-Adapter`), pixel-aligned 3D reconstruction (`TencentARC/Pixal3D` / `Hunyuan3D-2mv`), 3D generative part segmentation (`fenghora/SegviGen`), and point-cloud-to-CadQuery reverse engineering (`filapro/cad-recode-v1.5` + `gudo7208/CAD-Coder`).
-  2. **Local Developer Rig (`8 GB VRAM`)**: NVIDIA RTX 4060 (8 GB) on Windows 11. Uses sequential model loading with `torch.cuda.empty_cache()`, 4-bit NF4 / FP8 quantization (`bitsandbytes` / `gguf`), Ollama local models (`qwen3:8b`, `deepseek-r1:8b`, `qwen2.5-coder:7b`, `gemma3:4b`), and deterministic geometric fallbacks when heavy 3D diffusion weights are not loaded.
+- **Hardware Profiles (Must Support All Seamlessly)**:
+  1. **NVIDIA Brev Cloud Compute (`40 GB – 100 GB VRAM`)**: NVIDIA A100 (40/80 GB), H100 (80 GB), L40S (48 GB). Can run concurrent multi-view diffusion, high-resolution marching-cubes reconstruction, and neural part segmentation with zero memory bottlenecks (`ultra_brev_40_100gb`).
+  2. **Hackathon Evaluation / Production GPU (`16 GB – 24 GB VRAM`)**: NVIDIA RTX 4090 (24 GB), NVIDIA L4 (24 GB), NVIDIA A10G (24 GB). Staged lifecycle management with sequential offloading (`server_16_24gb`).
+  3. **Local Developer Rig (`8 GB VRAM`)**: NVIDIA RTX 4060 (8 GB) on Windows 11. Uses sequential model loading with `torch.cuda.empty_cache()`, 4-bit NF4 / FP8 quantization (`bitsandbytes` / `gguf`), Ollama local models (`qwen3:8b`, `deepseek-r1:8b`, `qwen2.5-coder:7b`, `gemma3:4b`), and deterministic geometric fallbacks when heavy 3D diffusion weights are not loaded (`local_8gb`).
 
 ---
 
-## 2. What Is Already Built & Verified in the Repository (`ForgeCAD Studio v2.1`)
+## 2. What Is Built & Verified in the Repository (`ForgeCAD Studio v3.0`)
 
-All **9/9** end-to-end test suites in `tests/test_forgecad.py` pass (`100%` B-Rep compilation rate, `0.903` mean ICP-24 Volumetric IoU, `94.77 / 100` benchmark score).
+All **18/18** end-to-end test suites pass:
+- **9/9** baseline test suites in `tests/test_forgecad.py` (`100%` B-Rep compilation rate, `0.903` mean ICP-24 Volumetric IoU, `94.77 / 100` benchmark score).
+- **9/9** pipeline test suites in `tests/test_v3_pipeline.py` (Stages 1–6, VRAM orchestrator, official Sphere Forge scorer, FastAPI endpoints).
 
 ### 2.1 Complete File & Module Map
 ```text

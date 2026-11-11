@@ -28,12 +28,13 @@ import os
 from pathlib import Path
 import re
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import cadquery as cq
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
+import trimesh
 
 from forgecad.agent.orchestrator import ForgeCADOrchestrator, GenerationRequest
 from forgecad.agent.rag_library import get_default_rag_library
@@ -53,19 +54,61 @@ from forgecad.kernel.pose_normalizer import CanonicalPoseConfig, canonicalize_sh
 from forgecad.kernel.safe_cq import execute_cad_script, shape_to_trimesh
 from forgecad.reporting.report_engine import generate_part_audit_report
 from forgecad.vision.renderer import render_diagnostic_sheet
+from forgecad.agent.pipeline_v3 import ForgeCADPipelineV3, PipelineV3Result
+from forgecad.agent.vram_orchestrator import StageVRAMOrchestrator
+from forgecad.eval.sphere_forge_scorer import SphereForgeScorer
+from forgecad.vision.segvigen_segmenter import SegmentedSubPart
+import numpy as np
 
 
 app = FastAPI(
-    title="ForgeCAD Studio v2.1: Interactive 3D Agentic CAD Workstation",
-    version="2.1.0",
+    title="ForgeCAD Studio v3.0: 6-Stage Segmented 3D-to-CAD Workstation",
+    version="3.0.0",
 )
 
 ORCHESTRATOR = ForgeCADOrchestrator()
+PIPELINE_V3 = ForgeCADPipelineV3()
+SPHERE_SCORER = SphereForgeScorer()
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 APP_DIR = Path(__file__).resolve().parent
 STUDIO_UI_PATH = APP_DIR / "studio_ui.html"
 WORKSPACE_OUT = REPO_ROOT / "outputs"
 WORKSPACE_OUT.mkdir(parents=True, exist_ok=True)
+
+
+class PipelineV3Payload(BaseModel):
+    prompt: str = ""
+    image_base64: Optional[str] = None
+    image_path: Optional[str] = None
+    part_name: str = "forge_part"
+    max_parts: int = 6
+    optimize_dimensions: bool = True
+    num_views: int = 8
+
+
+class PartVariationPayload(BaseModel):
+    part_name: str
+    part_id: str
+    code: str
+    op_type: str = "variations"  # "variations", "scale", "translate", "drill", "engrave"
+    scale: Optional[List[float]] = None
+    translate: Optional[List[float]] = None
+    hole_diameter: Optional[float] = None
+    engrave_text: Optional[str] = None
+
+
+class SphereForgeScorePayload(BaseModel):
+    pred_code: Optional[str] = None
+    pred_path: Optional[str] = None
+    gt_code: Optional[str] = None
+    gt_path: Optional[str] = None
+    gt_holes_count: Optional[int] = None
+    gt_envelope: Optional[List[float]] = None
+
+
+PipelineV3Payload.model_rebuild()
+PartVariationPayload.model_rebuild()
+SphereForgeScorePayload.model_rebuild()
 
 
 class GeneratePayload(BaseModel):
@@ -229,8 +272,10 @@ def health_check() -> Dict[str, Any]:
     active_url, _ = ORCHESTRATOR.backend.llm_manager.get_active_endpoint_and_key()
     return {
         "status": "ok",
-        "version": "2.1.0",
-        "service": "ForgeCAD Studio v2.1 — Interactive 3D Agentic CAD Engine",
+        "version": "3.0.0",
+        "service": "ForgeCAD Studio v3.0 — 6-Stage Segmented 3D-to-CAD Workstation",
+        "v3_pipeline_enabled": True,
+        "vram_orchestrator": PIPELINE_V3.vram_mgr.get_status(),
         "vlm_api_configured": ORCHESTRATOR.backend.vlm.is_available() or llm_status["is_ready"],
         "vlm_base_url": active_url,
         "vlm_model": llm_status["active_model"],
@@ -438,11 +483,147 @@ def evaluate_pair(payload: EvaluatePayload) -> Dict[str, Any]:
     return sim.to_dict()
 
 
-@app.post("/api/benchmark")
-def trigger_benchmark() -> Dict[str, Any]:
-    bench_dir = REPO_ROOT / "benchmark_results"
-    summary = run_hidden_target_benchmark(output_dir=bench_dir)
-    return summary.to_dict()
+@app.post("/api/pipeline/v3/run")
+def run_pipeline_v3(payload: PipelineV3Payload) -> Dict[str, Any]:
+    """Execute ForgeCAD v3.0 6-Stage Segmented 3D-to-CAD Pipeline."""
+    safe_name = _sanitize_part_name(payload.part_name)
+    part_dir = WORKSPACE_OUT / safe_name
+    part_dir.mkdir(parents=True, exist_ok=True)
+
+    img_input = None
+    if payload.image_base64:
+        img_input = payload.image_base64
+    elif payload.image_path:
+        img_input = Path(payload.image_path)
+
+    res = PIPELINE_V3.run(
+        prompt=payload.prompt,
+        reference_image=img_input,
+        part_name=safe_name,
+        output_dir=part_dir,
+        max_parts=payload.max_parts,
+        optimize_dimensions=payload.optimize_dimensions,
+        num_views=payload.num_views,
+    )
+
+    b64_grid = None
+    if res.grid_image_path and res.grid_image_path.exists():
+        b64_grid = f"data:image/png;base64,{base64.b64encode(res.grid_image_path.read_bytes()).decode('ascii')}"
+
+    b64_diag = None
+    if res.stage6_assembly.diagnostic_png_path and res.stage6_assembly.diagnostic_png_path.exists():
+        b64_diag = f"data:image/png;base64,{base64.b64encode(res.stage6_assembly.diagnostic_png_path.read_bytes()).decode('ascii')}"
+
+    return {
+        "success": res.success,
+        "part_name": safe_name,
+        "step_path": str(res.step_path),
+        "py_path": str(res.py_path),
+        "stl_path": str(res.stl_path),
+        "glb_path": str(res.glb_path) if res.glb_path else None,
+        "grid_image_base64": b64_grid,
+        "diagnostic_sheet_base64": b64_diag,
+        "final_code": res.stage6_assembly.code,
+        "final_params": res.stage6_assembly.params,
+        "is_valid_brep": res.stage6_assembly.is_valid_brep,
+        "num_solids": res.stage6_assembly.num_solids,
+        "num_parts": len(res.stage5_fitted_parts),
+        "parts": [p.to_dict() for p in res.stage5_fitted_parts],
+        "scene_3d": res.scene_3d,
+        "total_time_ms": round(res.total_time_ms, 1),
+        "stage_latencies_ms": res.stage_latencies_ms,
+        "sphere_forge_score": res.sphere_forge_score.to_dict() if res.sphere_forge_score else None,
+    }
+
+
+@app.post("/api/pipeline/v3/part_variation")
+def execute_part_variation(payload: PartVariationPayload) -> Dict[str, Any]:
+    """Generate 3 design variations or modify a specific sub-part."""
+    safe_name = _sanitize_part_name(payload.part_name)
+    part_dir = WORKSPACE_OUT / safe_name
+    part_dir.mkdir(parents=True, exist_ok=True)
+
+    dummy_mesh = trimesh.creation.box(extents=(30.0, 30.0, 20.0))
+    dummy_sub = SegmentedSubPart(
+        part_id=payload.part_id,
+        name=payload.part_id.replace("_", " ").title(),
+        semantic_type="cylinder_boss" if "boss" in payload.part_id else "prismatic_box",
+        color_rgb=(0.22, 0.74, 0.97),
+        mesh=dummy_mesh,
+        point_cloud=np.zeros((256, 3)),
+        bbox_min=(-15, -15, -10),
+        bbox_max=(15, 15, 10),
+        center=(0, 0, 0),
+        dimensions={},
+    )
+    fitted = PIPELINE_V3.stage5_fitter.fit_part(dummy_sub, optimize_dimensions=False)
+
+    if payload.op_type == "variations":
+        vars_list = PIPELINE_V3.stage5_fitter.generate_variations(dummy_sub, fitted, n_variants=3)
+        return {
+            "success": True,
+            "part_id": payload.part_id,
+            "variations": [
+                {
+                    "variation_id": v.variation_id,
+                    "title": v.title,
+                    "description": v.description,
+                    "code_snippet": v.code_snippet,
+                    "params": v.params,
+                }
+                for v in vars_list
+            ],
+        }
+
+    mod = PIPELINE_V3.stage5_fitter.modify_sub_part(
+        fitted,
+        scale=payload.scale or (1.0, 1.0, 1.0),
+        translate=payload.translate or (0.0, 0.0, 0.0),
+        drill_hole_diameter=payload.hole_diameter,
+        engrave_text=payload.engrave_text,
+    )
+    return {
+        "success": True,
+        "part_id": payload.part_id,
+        "modified_part": mod.to_dict(),
+    }
+
+
+@app.post("/api/pipeline/v3/score_sphere_forge")
+def score_sphere_forge_submission(payload: SphereForgeScorePayload) -> Dict[str, Any]:
+    """Score a candidate STEP or CadQuery script using official Sphere Forge hackathon rules."""
+    pred_inp: Any = payload.pred_path or payload.pred_code
+    gt_inp: Any = payload.gt_path or payload.gt_code
+    if not pred_inp:
+        raise HTTPException(status_code=400, detail="Missing pred_code or pred_path")
+    if not gt_inp:
+        raise HTTPException(status_code=400, detail="Missing gt_code or gt_path")
+
+    if payload.pred_code:
+        exec_p = execute_cad_script(payload.pred_code)
+        if not exec_p.success or exec_p.shape is None:
+            raise HTTPException(status_code=400, detail=f"Candidate compilation error: {exec_p.error}")
+        pred_inp = exec_p.shape
+
+    if payload.gt_code:
+        exec_g = execute_cad_script(payload.gt_code)
+        if not exec_g.success or exec_g.shape is None:
+            raise HTTPException(status_code=400, detail=f"Target compilation error: {exec_g.error}")
+        gt_inp = exec_g.shape
+
+    score_res = SPHERE_SCORER.score(
+        pred=pred_inp,
+        gt=gt_inp,
+        gt_holes_count=payload.gt_holes_count,
+        gt_envelope=payload.gt_envelope,
+    )
+    return score_res.to_dict()
+
+
+@app.get("/api/vram/status")
+def get_vram_status() -> Dict[str, Any]:
+    """Return live VRAM and hardware tier telemetry."""
+    return PIPELINE_V3.vram_mgr.get_status()
 
 
 @app.get("/api/files/{part_name}/{filename}")

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ForgeCAD Studio v2.0 — Interactive 3D B-Rep Viewport &amp; Agentic CAD</title>
+<title>ForgeCAD Studio v3.0 — 6-Stage Segmented 3D-to-CAD Workstation</title>
 <style>
   :root {
     --bg: #080c14;
@@ -465,9 +465,9 @@
 <!-- TOP HEADER BAR -->
 <header>
   <div class="brand">
-    <h1>FORGECAD STUDIO v2.1</h1>
-    <span class="pill">Interactive 3D B-Rep &amp; Face Engraving</span>
-    <span class="pill pill-green" id="activeModelPill">Free Cloud LLM + Compositional CSG Active</span>
+    <h1>FORGECAD STUDIO v3.0</h1>
+    <span class="pill">6-Stage Segmented 3D-to-CAD Pipeline</span>
+    <span class="pill pill-green" id="activeModelPill">MultiView + Pixal3D + SegviGen + CADFit</span>
   </div>
   <div class="top-actions">
     <button class="btn-top" style="border-color:#a855f7;color:#d8b4fe;" onclick="openModelHubModal()">&#11015; 2026 Models &amp; Weights (Free + Gated HF)</button>
@@ -535,9 +535,14 @@
       <label for="imageInput">Optional Reference Image / Orthographic Drawing</label>
       <input type="file" id="imageInput" accept="image/*" style="font-size:11.5px;color:var(--muted);" />
 
-      <button class="btn-main" id="genBtn" onclick="runGenerate()">
-        &#9889; Synthesize 3D B-Rep Model
-      </button>
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <button class="btn-main" id="genBtn" style="flex:1;margin-top:0;" onclick="runGenerate()">
+          &#9889; Direct B-Rep
+        </button>
+        <button class="btn-main" id="btnRunV3" style="flex:1;margin-top:0;background:linear-gradient(135deg, #0284c7, #7c3aed);border-color:#a855f7;" onclick="runPipelineV3()">
+          &#128640; 6-Stage v3.0
+        </button>
+      </div>
     </div>
 
     <!-- 2. CONVERSATIONAL ITERATIVE EDITING ("CURSOR FOR CAD") -->
@@ -618,6 +623,7 @@
         <div class="vp-bar">
           <span style="font-size:11px;color:var(--muted);padding:0 5px;font-weight:700;">STYLE:</span>
           <button class="vp-btn active" id="mode_cad" onclick="setRenderMode('cad')">CAD Shaded+Edges</button>
+          <button class="vp-btn" id="mode_parts" onclick="setRenderMode('parts')">SegviGen Parts</button>
           <button class="vp-btn" id="mode_topology" onclick="setRenderMode('topology')">B-Rep Face Types</button>
           <button class="vp-btn" id="mode_xray" onclick="setRenderMode('xray')">X-Ray Internal</button>
           <button class="vp-btn" id="mode_wire" onclick="setRenderMode('wire')">Wireframe</button>
@@ -656,6 +662,7 @@
           <button class="dock-tab" id="tabBtn_blueprint" onclick="switchDockTab('blueprint')">7-View Orthographic Blueprint</button>
           <button class="dock-tab" id="tabBtn_faces" onclick="switchDockTab('faces')">B-Rep Faces &amp; Cylindrical Holes Table</button>
           <button class="dock-tab" id="tabBtn_telemetry" onclick="switchDockTab('telemetry')">6-SubAgent Telemetry &amp; CADTests</button>
+          <button class="dock-tab" id="tabBtn_v3pipeline" onclick="switchDockTab('v3pipeline')">4-View &amp; Pixal3D &amp; SegviGen Pipeline</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span id="statusBanner" style="font-size:12px;color:var(--accent);font-weight:600;">Ready</span>
@@ -694,6 +701,23 @@
           </thead>
           <tbody id="telemetryBody"></tbody>
         </table>
+      </div>
+
+      <!-- TAB 5: V3.0 PIPELINE PREVIEW -->
+      <div class="dock-content" id="tab_v3pipeline" style="display:none;padding:12px;overflow-y:auto;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="section-box" style="margin:0;">
+            <div class="section-title">Stage 1: Multi-View Orthographic Views (Front, Right, Back, Left, Top, Bottom, Iso1, Iso2)</div>
+            <img id="v3GridImg" style="width:100%;border-radius:6px;border:1px solid var(--border);" alt="Multi-View Grid (Run 6-Stage v3.0 Pipeline to Preview)" />
+          </div>
+          <div class="section-box" style="margin:0;">
+            <div class="section-title">Sphere Forge Score Card &amp; Stage Latencies</div>
+            <div id="v3ScoreCard" style="font-size:12px;line-height:1.6;">
+              <div><b>Pipeline Status:</b> <span id="v3Status" style="color:var(--accent);">Ready</span></div>
+              <div id="v3Metrics" style="color:var(--muted);margin-top:6px;">Run the 6-Stage v3.0 pipeline to inspect Sphere Forge official score breakdown and stage timings.</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -771,6 +795,20 @@
         <div class="slider-row"><b>CADTests:</b> <span id="kpiTests" style="color:var(--accent);">-</span></div>
         <div class="slider-row"><b>Faces / Edges:</b> <span id="kpiFacesEdges">-</span></div>
         <div class="slider-row"><b>Holes Detected:</b> <span id="kpiHoles">-</span></div>
+      </div>
+    </div>
+
+    <!-- 4. SEGVIGEN SUB-PART TREE & VARIATIONS -->
+    <div class="section-box" id="subPartTreePanel">
+      <div class="section-title">
+        <span>SegviGen Sub-Parts &amp; Variations</span>
+        <span class="pill" id="subPartsCountBadge">0 Parts</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+        Segmented semantic components from Stage 4. Inspect or generate 3 parametric variations per sub-part:
+      </div>
+      <div id="subPartsContainer" style="display:flex;flex-direction:column;gap:6px;">
+        <div style="color:var(--muted);font-size:12px;">Run 6-Stage v3.0 Pipeline to extract semantic sub-parts.</div>
       </div>
     </div>
 
@@ -1127,13 +1165,31 @@ function buildGridBuffers(extent) {
   glBuffers.gridVertexCount = pts.length / 3;
 }
 
-function getFaceColor(fg, mode) {
+function getFaceColor(fg, mode, fid, scene) {
+  if (mode === "parts") {
+    if (scene && scene.segmented_parts && scene.segmented_parts.length > 0) {
+      const pIdx = (fid !== undefined ? fid : 0) % scene.segmented_parts.length;
+      const part = scene.segmented_parts[pIdx];
+      if (part && part.color_rgb) return part.color_rgb;
+    }
+    const palette = [
+      [0.22, 0.74, 0.97],
+      [0.98, 0.62, 0.16],
+      [0.65, 0.45, 0.98],
+      [0.22, 0.85, 0.52],
+      [0.96, 0.35, 0.48],
+      [0.95, 0.88, 0.22],
+      [0.38, 0.52, 0.98],
+      [0.95, 0.45, 0.25],
+    ];
+    return palette[(fid || 0) % palette.length];
+  }
   if (mode === "topology") {
-    if (fg.geom_type === "CYLINDER") {
+    if (fg && fg.geom_type === "CYLINDER") {
       return fg.is_internal_hole ? [0.16, 0.82, 0.52] : [0.95, 0.62, 0.18];
     }
-    if (fg.geom_type === "CONE" || fg.geom_type === "TORUS") return [0.72, 0.42, 0.96];
-    if (fg.geom_type === "SPHERE") return [0.94, 0.38, 0.58];
+    if (fg && (fg.geom_type === "CONE" || fg.geom_type === "TORUS")) return [0.72, 0.42, 0.96];
+    if (fg && fg.geom_type === "SPHERE") return [0.94, 0.38, 0.58];
     return [0.42, 0.68, 0.92];
   }
   // Default CAD Metallic Steel-Blue with subtle distinction for internal holes
@@ -1162,7 +1218,7 @@ function uploadSceneToGPU(scene) {
     const i0 = idx[t * 3], i1 = idx[t * 3 + 1], i2 = idx[t * 3 + 2];
     const fid = fids[t] !== undefined ? fids[t] : 0;
     const fg = fgroups[fid] || {};
-    const rgb = getFaceColor(fg, renderMode);
+    const rgb = getFaceColor(fg, renderMode, fid, scene);
 
     const v0 = [pos[i0 * 3], pos[i0 * 3 + 1], pos[i0 * 3 + 2]];
     const v1 = [pos[i1 * 3], pos[i1 * 3 + 1], pos[i1 * 3 + 2]];
@@ -1590,8 +1646,9 @@ function fitCameraToScene() {
 
 function setRenderMode(m) {
   renderMode = m;
-  ["cad", "topology", "xray", "wire"].forEach(k => {
-    document.getElementById("mode_" + k).classList.toggle("active", k === m);
+  ["cad", "parts", "topology", "xray", "wire"].forEach(k => {
+    const el = document.getElementById("mode_" + k);
+    if (el) el.classList.toggle("active", k === m);
   });
   if (sceneData) uploadSceneToGPU(sceneData);
 }
@@ -1613,9 +1670,11 @@ function updateClipPlane() {
 
 function switchDockTab(tab) {
   if (dockMinimized) toggleBottomDock();
-  ["code", "blueprint", "faces", "telemetry"].forEach(t => {
-    document.getElementById("tab_" + t).style.display = (t === tab) ? "block" : "none";
-    document.getElementById("tabBtn_" + t).classList.toggle("active", t === tab);
+  ["code", "blueprint", "faces", "telemetry", "v3pipeline"].forEach(t => {
+    const elContent = document.getElementById("tab_" + t);
+    const elBtn = document.getElementById("tabBtn_" + t);
+    if (elContent) elContent.style.display = (t === tab) ? "block" : "none";
+    if (elBtn) elBtn.classList.toggle("active", t === tab);
   });
 }
 
@@ -1766,9 +1825,239 @@ function updateUIWithResponse(data, fitView = false, skipHistory = false) {
     document.getElementById("codeBox").value = data.final_code;
     if (!skipHistory) pushHistory(data.final_code);
   }
-  if (data.final_params) {
-    renderParamSliders(data.final_params);
+  if (data.scene_3d && data.scene_3d.segmented_parts) {
+    renderSubPartTree(data.scene_3d.segmented_parts);
+  } else if (data.parts && data.parts.length > 0) {
+    renderSubPartTree(data.parts);
   }
+  if (data.grid_image_base64) {
+    const gEl = document.getElementById("v3GridImg");
+    if (gEl) gEl.src = data.grid_image_base64;
+  }
+  if (data.sphere_forge_score) {
+    renderSphereForgeScore(data.sphere_forge_score, data.stage_latencies_ms);
+  }
+}
+
+async function runPipelineV3() {
+  const btn = document.getElementById("btnRunV3");
+  if (btn) btn.disabled = true;
+  setStatus("Running 6-Stage Segmented Pipeline (MultiView -> Pixal3D -> Remesh -> SegviGen -> Fitting -> Assembly)...");
+  showToast("🚀 Executing ForgeCAD v3.0 6-Stage Pipeline...", 0);
+
+  try {
+    let imgB64 = null;
+    const fInp = document.getElementById("imageInput");
+    if (fInp.files && fInp.files[0]) imgB64 = await fileToBase64(fInp.files[0]);
+
+    const res = await fetch("/api/pipeline/v3/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: document.getElementById("promptInput").value || "",
+        part_name: document.getElementById("partName").value || "forge_part",
+        image_base64: imgB64,
+        max_parts: 6,
+        optimize_dimensions: true,
+        num_views: 8
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      const errMsg = "Pipeline Error: " + (data.detail || "Pipeline execution failed");
+      setStatus(errMsg, true);
+      showToast(errMsg, 4500, true);
+      return;
+    }
+    selectedFaceIndex = -1;
+    updateUIWithResponse(data, true, false);
+    setRenderMode("parts");
+    switchDockTab("v3pipeline");
+    const msg = `✓ 6-Stage v3.0 Pipeline Finished in ${Math.round(data.total_time_ms)} ms (${data.num_parts} parts merged)`;
+    setStatus(msg);
+    showToast(msg, 4000);
+  } catch (e) {
+    setStatus("Pipeline Error: " + e, true);
+    showToast("Pipeline Error: " + e, 4500, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderSubPartTree(parts) {
+  const countBadge = document.getElementById("subPartsCountBadge");
+  if (countBadge) countBadge.textContent = `${parts.length} Parts`;
+
+  const container = document.getElementById("subPartsContainer");
+  if (!container) return;
+  container.innerHTML = "";
+
+  if (!parts || parts.length === 0) {
+    container.innerHTML = `<div style="color:var(--muted);font-size:12px;">No sub-parts segmented.</div>`;
+    return;
+  }
+
+  parts.forEach((p, idx) => {
+    const card = document.createElement("div");
+    card.className = "section-box";
+    card.style.padding = "8px";
+    card.style.margin = "0";
+
+    const rgb = p.color_rgb || [0.38, 0.65, 0.95];
+    const r = Math.round(rgb[0] * 255), g = Math.round(rgb[1] * 255), b = Math.round(rgb[2] * 255);
+    const colorHex = `rgb(${r}, ${g}, ${b})`;
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${colorHex};border:1px solid #fff;"></span>
+          <b style="font-size:12px;color:var(--text);">${p.name || p.part_id}</b>
+        </div>
+        <span class="pill" style="font-size:10px;">${p.semantic_type || "prismatic"}</span>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:6px;">
+        <button class="btn-top" style="padding:3px 7px;font-size:11px;" onclick="generateSubPartVariations('${p.part_id}')">⚡ 3 Variations</button>
+        <button class="btn-top" style="padding:3px 7px;font-size:11px;" onclick="promptSubPartScale('${p.part_id}')">Scale</button>
+        <button class="btn-top" style="padding:3px 7px;font-size:11px;" onclick="promptSubPartEngrave('${p.part_id}')">Engrave</button>
+      </div>
+      <div id="varContainer_${p.part_id}" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);"></div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+async function generateSubPartVariations(partId) {
+  const container = document.getElementById("varContainer_" + partId);
+  if (!container) return;
+  container.style.display = "block";
+  container.innerHTML = `<div style="font-size:11px;color:var(--accent);">Generating 3 parametric variations for ${partId}...</div>`;
+
+  try {
+    const res = await fetch("/api/pipeline/v3/part_variation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        part_name: document.getElementById("partName").value || "forge_part",
+        part_id: partId,
+        code: document.getElementById("codeBox").value || "",
+        op_type: "variations"
+      })
+    });
+    const d = await res.json();
+    if (!res.ok || !d.success) {
+      container.innerHTML = `<div style="font-size:11px;color:var(--red);">Failed to generate variations.</div>`;
+      return;
+    }
+
+    container.innerHTML = `<div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;">Available Design Variations:</div>`;
+    d.variations.forEach(v => {
+      const vBtn = document.createElement("button");
+      vBtn.className = "btn-top";
+      vBtn.style.display = "block";
+      vBtn.style.width = "100%";
+      vBtn.style.textAlign = "left";
+      vBtn.style.margin = "3px 0";
+      vBtn.style.fontSize = "11px";
+      vBtn.innerHTML = `<b>${v.title}</b>: ${v.description}`;
+      vBtn.onclick = () => {
+        applySubPartVariationCode(v.code_snippet);
+      };
+      container.appendChild(vBtn);
+    });
+  } catch (e) {
+    container.innerHTML = `<div style="font-size:11px;color:var(--red);">Error: ${e}</div>`;
+  }
+}
+
+function applySubPartVariationCode(code) {
+  if (!code) return;
+  document.getElementById("codeBox").value = code;
+  runExecuteCode(false);
+  showToast("✓ Applied sub-part variation", 2500);
+}
+
+function promptSubPartScale(partId) {
+  const factor = prompt(`Enter scale factor for ${partId} (e.g. 1.25 for +25% size):`, "1.25");
+  if (!factor) return;
+  const num = parseFloat(factor);
+  if (Number.isNaN(num) || num <= 0) return;
+  const pName = document.getElementById("partName").value || "forge_part";
+  fetch("/api/pipeline/v3/part_variation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      part_name: pName,
+      part_id: partId,
+      code: document.getElementById("codeBox").value || "",
+      op_type: "scale",
+      scale: [num, num, num]
+    })
+  }).then(r => r.json()).then(d => {
+    if (d.success && d.modified_part && d.modified_part.code_snippet) {
+      document.getElementById("codeBox").value = d.modified_part.code_snippet;
+      runExecuteCode(false);
+      showToast(`✓ Scaled ${partId} by ${num}x`, 2500);
+    }
+  });
+}
+
+function promptSubPartEngrave(partId) {
+  const text = prompt(`Enter text to engrave on ${partId}:`, "FORGE");
+  if (!text) return;
+  const pName = document.getElementById("partName").value || "forge_part";
+  fetch("/api/pipeline/v3/part_variation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      part_name: pName,
+      part_id: partId,
+      code: document.getElementById("codeBox").value || "",
+      op_type: "engrave",
+      engrave_text: text
+    })
+  }).then(r => r.json()).then(d => {
+    if (d.success && d.modified_part && d.modified_part.code_snippet) {
+      document.getElementById("codeBox").value = d.modified_part.code_snippet;
+      runExecuteCode(false);
+      showToast(`✓ Engraved "${text}" on ${partId}`, 2500);
+    }
+  });
+}
+
+function renderSphereForgeScore(score, latencies) {
+  const statusEl = document.getElementById("v3Status");
+  if (statusEl) {
+    statusEl.textContent = `Score: ${Math.round(score.total_score * 100)}% (${score.total_score.toFixed(3)} / 1.000)`;
+    statusEl.style.color = score.total_score >= 0.85 ? "var(--green)" : "var(--accent)";
+  }
+  const mEl = document.getElementById("v3Metrics");
+  if (!mEl) return;
+
+  const b = score.breakdown || {};
+  let latHtml = "";
+  if (latencies) {
+    latHtml = Object.entries(latencies).map(([stg, ms]) => `<div><b>${stg}:</b> ${Math.round(ms)} ms</div>`).join("");
+  }
+
+  mEl.innerHTML = `
+    <div style="background:#070b14;padding:8px;border-radius:6px;border:1px solid var(--border);margin-bottom:8px;">
+      <div style="font-weight:700;color:var(--text);margin-bottom:4px;">Official Hackathon Formula:</div>
+      <div style="color:var(--muted);font-size:11px;">score = 0.30 &times; volume + 0.30 &times; surface + 0.20 &times; dimensions + 0.20 &times; holes</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <div><b>Volume (30%):</b> ${(b.volume_30pct * 100 || 0).toFixed(1)}%</div>
+        <div><b>Surface (30%):</b> ${(b.surface_30pct * 100 || 0).toFixed(1)}%</div>
+        <div><b>Dimensions (20%):</b> ${(b.dimensions_20pct * 100 || 0).toFixed(1)}%</div>
+        <div><b>Holes (20%):</b> ${(b.holes_20pct * 100 || 0).toFixed(1)}%</div>
+      </div>
+      <div style="margin-top:6px;font-size:11px;color:var(--muted);">
+        <b>Mean Deviation:</b> ${score.mean_surface_deviation_mm} mm | <b>Max Envelope Error:</b> ${score.max_dimension_error_pct}% | <b>Holes Detected:</b> ${score.pred_holes_count} / ${score.gt_holes_count}
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);">
+      <div style="font-weight:700;color:var(--accent);margin-bottom:2px;">Stage Execution Latencies:</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">${latHtml}</div>
+    </div>
+  `;
 }
 
 function fileToBase64(file) {

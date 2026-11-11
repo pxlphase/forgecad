@@ -5,7 +5,7 @@
   "selected_source": "freeform_csg:pipe_tee_fitting",
   "internal_confidence_score": 100.0,
   "overall_hackathon_score": null,
-  "total_time_ms": 1674.84,
+  "total_time_ms": 1750.94,
   "telemetry": {
     "total_subagent_calls": 6,
     "csg_plan": {
@@ -27,7 +27,7 @@
         "agent_name": "MetrologyAndStandardsSubAgent",
         "role": "2D CV Metrology & Engineering Standards KB",
         "status": "success",
-        "duration_ms": 0.12,
+        "duration_ms": 0.11,
         "summary": "Extracted 0 standard note(s); modality=text_only",
         "metrics": {
           "notes": 0
@@ -37,7 +37,7 @@
         "agent_name": "TopologyPlannerSubAgent",
         "role": "CSG Feature Tree & Datum Architect",
         "status": "success",
-        "duration_ms": 0.42,
+        "duration_ms": 0.4,
         "summary": "Family=pipe_manifolds | Top RAG=cross_manifold_fitting | +0 additive, -1 subtractive, 0 pattern(s)",
         "metrics": {
           "part_family": "pipe_manifolds",
@@ -52,7 +52,7 @@
         "agent_name": "ParametricSynthesisSubAgent",
         "role": "Multi-Candidate Parametric Code Synthesis",
         "status": "success",
-        "duration_ms": 0.56,
+        "duration_ms": 0.53,
         "summary": "Synthesized 2 candidate program(s) (['freeform_csg:pipe_tee_fitting', 'parametric_compiler:cross_manifold_fitting'])",
         "metrics": {
           "n_candidates": 2
@@ -62,7 +62,7 @@
         "agent_name": "BRepVerificationAndRepairSubAgent",
         "role": "OpenCascade Sandbox & Executable CADTests Critic",
         "status": "success",
-        "duration_ms": 241.95,
+        "duration_ms": 285.39,
         "summary": "Winner freeform_csg:pipe_tee_fitting: CADTests=100% (5/5), faces=13, holes=2",
         "metrics": {
           "pass_rate": 1.0,

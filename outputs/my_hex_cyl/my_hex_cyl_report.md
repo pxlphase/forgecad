@@ -10,16 +10,16 @@
 | **Selected Backend / Template** | `freeform_csg:compositional_solid` |
 | **Internal Self-Verification Confidence** | **100.0%** (`CADTests`: 4/4 (100.0%)) |
 | **Hackathon Similarity Score** | **N/A (No Hidden Target Provided)** |
-| **Total Pipeline Execution Time** | `917.8 ms` |
+| **Total Pipeline Execution Time** | `979.3 ms` |
 
 ## 2. Sub-Agent Execution Telemetry Table
 
 | Agent | Role | Status | Time (ms) | Summary |
 | :--- | :--- | :---: | :---: | :--- |
-| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.2 | Extracted 0 standard note(s); modality=text_only |
+| `MetrologyAndStandardsSubAgent` | 2D CV Metrology & Engineering Standards KB | `SUCCESS` | 0.1 | Extracted 0 standard note(s); modality=text_only |
 | `TopologyPlannerSubAgent` | CSG Feature Tree & Datum Architect | `SUCCESS` | 0.4 | Family=pipe_manifolds | Top RAG=hex_flange_nut_spacer | +1 additive, -1 subtractive, 0 pattern(s) |
-| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 4.1 | Synthesized 2 candidate program(s) (['freeform_csg:compositional_solid', 'parametric_compiler:hex_flange_nut_spacer']) |
-| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 138.2 | Winner freeform_csg:compositional_solid: CADTests=100% (4/4), faces=11, holes=1 |
+| `ParametricSynthesisSubAgent` | Multi-Candidate Parametric Code Synthesis | `SUCCESS` | 0.8 | Synthesized 2 candidate program(s) (['freeform_csg:compositional_solid', 'parametric_compiler:hex_flange_nut_spacer']) |
+| `BRepVerificationAndRepairSubAgent` | OpenCascade Sandbox & Executable CADTests Critic | `SUCCESS` | 148.3 | Winner freeform_csg:compositional_solid: CADTests=100% (4/4), faces=11, holes=1 |
 | `CADFitOptimizationSubAgent` | Derivative-Free Continuous Parameter Optimizer | `SKIPPED` | 0.0 | Direct parametric match (no continuous shift required) |
 | `PoseCanonicalizerAndJudgeSubAgent` | Origin/Scale Canonicalizer & 24-Octahedral ICP Judge | `SUCCESS` | 0.0 | Canonicalized to center; Confidence=100.0% |
 
