@@ -33,7 +33,8 @@ class SphereForgeAgent:
         base_url: Optional[str] = None,
         api_key: Optional[str] = None,
     ):
-        self.model_name = model_name or os.environ.get("OPENAI_MODEL", "Qwen/Qwen2.5-VL-72B-Instruct")
+        # Qwen 3 8B is the primary target model for local RTX 4060 and Brev instances
+        self.model_name = model_name or os.environ.get("OPENAI_MODEL", "qwen3:8b")
         self.base_url = base_url or os.environ.get("OPENAI_BASE_URL", "http://localhost:8000/v1")
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "forgecad-secret")
         self.llm_mgr = FreeAndLocalLLMManager()
@@ -171,14 +172,28 @@ class SphereForgeAgent:
                     "image_url": {"url": f"data:image/png;base64,{b64}"},
                 })
 
-            resp = client.chat.completions.create(
-                model=self.model_name,
-                messages=[{"role": "user", "content": content}],
-                temperature=0.1,
-                max_tokens=4096,
-            )
-            raw = resp.choices[0].message.content or ""
-            return self._extract_code(raw)
+            try:
+                resp = client.chat.completions.create(
+                    model=self.model_name,
+                    messages=[{"role": "user", "content": content}],
+                    temperature=0.1,
+                    max_tokens=4096,
+                )
+                raw = resp.choices[0].message.content or ""
+                code = self._extract_code(raw)
+                if code:
+                    return code
+            except Exception:
+                # If multimodal call fails (e.g. text-only Qwen model), try text-only prompt
+                text_prompt = content[0]["text"]
+                resp = client.chat.completions.create(
+                    model=self.model_name,
+                    messages=[{"role": "user", "content": text_prompt}],
+                    temperature=0.1,
+                    max_tokens=4096,
+                )
+                raw = resp.choices[0].message.content or ""
+                return self._extract_code(raw)
         except Exception:
             return None
 
