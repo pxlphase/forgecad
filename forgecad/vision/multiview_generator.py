@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 1: Multi-View Orthographic Generator & VLM Spec Extractor.
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Input: User text prompt or single reference image / blueprint (or pre-split 8-view grid).
 - Primary: `huanngzh/mv-adapter` (`mvadapter_t2mv_sdxl` / `mvadapter_i2mv_sdxl`) for geometry-consistent
   multi-view generation across canonical azimuths (Front: 0°, Right: 90°, Back: 180°, Left: 270°,
@@ -14,11 +13,9 @@ from __future__ import annotations
 
 import base64
 import io
-import math
-import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
 
 import cv2
 import numpy as np

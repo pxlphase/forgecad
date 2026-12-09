@@ -295,13 +295,15 @@ result = fc.cut_through_hole(part, 20.0, center=(0, 0, 0), axis=(0, 1, 0))
 
 
 def run_hidden_target_benchmark(
-    output_dir: Path = Path("/tmp/forgecad_benchmark"),
+    output_dir: Optional[Path] = None,
     tasks: Optional[List[BenchmarkTask]] = None,
     enable_param_optimization: bool = True,
 ) -> BenchmarkSummary:
     """Run the ForgeCAD Orchestrator across all hidden-target benchmark tasks and score against ground truth."""
+    import tempfile
+
     t_start = time.perf_counter()
-    output_dir = Path(output_dir)
+    output_dir = Path(output_dir) if output_dir is not None else Path(tempfile.gettempdir()) / "forgecad_benchmark"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if tasks is None:

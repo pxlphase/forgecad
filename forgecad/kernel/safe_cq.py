@@ -14,14 +14,12 @@ Solves two of the biggest failure modes in AI-generated CAD:
 
 from __future__ import annotations
 
-import copy
 import math
-import tempfile
 import time
 import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import cadquery as cq
 import numpy as np

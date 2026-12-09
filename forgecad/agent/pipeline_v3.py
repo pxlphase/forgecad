@@ -1,6 +1,6 @@
 """ForgeCAD Studio v3.0: 6-Stage Segmented 3D-to-CAD Pipeline Coordinator (`ForgeCADPipelineV3`).
 
-Coordinates the 6 stages documented in Sections 3, 4, 5, and 6 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
+Coordinates the 6 stages of the segmented 3D-to-B-Rep CAD pipeline:
 1. Stage 1: Multi-View Orthographic Generator & VLM Spec Extractor (`MultiViewGenerator`)
 2. Stage 2: Pixel-Aligned 3D Rough Mesh Reconstructor (`Pixal3DReconstructor`)
 3. Stage 3: Watertight Manifold Remesher & Feature-Preserving Smoother (`ManifoldRemesher`)
@@ -13,22 +13,21 @@ Managed dynamically across 40-100GB (Brev), 16-24GB, and 8GB VRAM with `StageVRA
 from __future__ import annotations
 
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
-import cadquery as cq
 import numpy as np
 import trimesh
 
-from forgecad.agent.part_brep_fitter import FittedPartBRep, PartBRepFitter, PartVariation
+from forgecad.agent.part_brep_fitter import FittedPartBRep, PartBRepFitter
 from forgecad.agent.segmented_assembly_merger import MergedAssemblyResult, SegmentedAssemblyMerger
 from forgecad.agent.vram_orchestrator import StageVRAMOrchestrator
 from forgecad.eval.sphere_forge_scorer import SphereForgeScoreBreakdown, SphereForgeScorer
 from forgecad.vision.multiview_generator import MultiViewBundle, MultiViewGenerator
 from forgecad.vision.pixal3d_reconstructor import Pixal3DReconstructor
 from forgecad.vision.remesher import ManifoldRemesher
-from forgecad.vision.segvigen_segmenter import SegmentationResult, SegmentedSubPart, SegviGenPartSegmenter
+from forgecad.vision.segvigen_segmenter import SegmentationResult, SegviGenPartSegmenter
 
 
 @dataclass

@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 5: Per-Part B-Rep Reverse Engineering & Variation Generator (`PartBRepFitter`).
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Fits parametric `CadQuery` B-Rep code to individual segmented sub-parts from Stage 4.
 - Candidate A: Point-cloud-to-CadQuery transformer (`filapro/cad-recode-v1.5`).
 - Candidate B: Analytical RANSAC primitive fitting + `CADFit` Powell continuous parameter optimization.
@@ -12,17 +11,15 @@ Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 from __future__ import annotations
 
 import copy
-import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import cadquery as cq
-import numpy as np
 import trimesh
 
 from forgecad.eval.metrics import compute_volumetric_iou
-from forgecad.kernel.safe_cq import execute_cad_script, shape_to_trimesh
+from forgecad.kernel.safe_cq import execute_cad_script
 from forgecad.vision.param_optimizer import optimize_parameters_to_mesh
 from forgecad.vision.segvigen_segmenter import SegmentedSubPart
 

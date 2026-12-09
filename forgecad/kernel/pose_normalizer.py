@@ -24,7 +24,6 @@ import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
 
-from forgecad.kernel.safe_cq import shape_to_trimesh
 
 
 OriginMode = Literal["center", "base_center", "min_corner", "centroid", "preserve"]

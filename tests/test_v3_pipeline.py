@@ -16,14 +16,11 @@ the official Sphere Forge hackathon scoring engine, and the FastAPI REST endpoin
 from __future__ import annotations
 
 from pathlib import Path
-import cadquery as cq
 import numpy as np
-import pytest
 import trimesh
 from fastapi.testclient import TestClient
 
 from forgecad.agent.part_brep_fitter import PartBRepFitter
-from forgecad.agent.pipeline_v3 import ForgeCADPipelineV3
 from forgecad.agent.segmented_assembly_merger import SegmentedAssemblyMerger
 from forgecad.agent.vram_orchestrator import StageVRAMOrchestrator
 from forgecad.app.server import app

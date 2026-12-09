@@ -28,7 +28,7 @@ import os
 from pathlib import Path
 import re
 import time
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional
 
 import cadquery as cq
 from fastapi import FastAPI, HTTPException, Response
@@ -39,12 +39,7 @@ import trimesh
 from forgecad.agent.orchestrator import ForgeCADOrchestrator, GenerationRequest
 from forgecad.agent.rag_library import get_default_rag_library
 from forgecad.agent.standards_kb import compile_assertions_from_prompt
-from forgecad.datasets.benchmark_suite import run_hidden_target_benchmark
-from forgecad.datasets.hf_bootstrapper import (
-    RECOMMENDED_DATASETS,
-    RECOMMENDED_MODELS_RTX4060,
-    RECOMMENDED_MODELS_SERVER_GPU,
-)
+from forgecad.datasets.hf_bootstrapper import RECOMMENDED_DATASETS, RECOMMENDED_MODELS_SERVER_GPU
 from forgecad.eval.cad_tests import run_cad_tests
 from forgecad.eval.metrics import compute_geometric_similarity
 from forgecad.kernel.brep_tessellator import extract_interactive_3d_scene
@@ -54,8 +49,7 @@ from forgecad.kernel.pose_normalizer import CanonicalPoseConfig, canonicalize_sh
 from forgecad.kernel.safe_cq import execute_cad_script, shape_to_trimesh
 from forgecad.reporting.report_engine import generate_part_audit_report
 from forgecad.vision.renderer import render_diagnostic_sheet
-from forgecad.agent.pipeline_v3 import ForgeCADPipelineV3, PipelineV3Result
-from forgecad.agent.vram_orchestrator import StageVRAMOrchestrator
+from forgecad.agent.pipeline_v3 import ForgeCADPipelineV3
 from forgecad.eval.sphere_forge_scorer import SphereForgeScorer
 from forgecad.vision.segvigen_segmenter import SegmentedSubPart
 import numpy as np

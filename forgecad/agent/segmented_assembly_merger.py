@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 6: Segmented Assembly Merger & Multi-Format Dual Exporter (`SegmentedAssemblyMerger`).
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Merges per-part parametric CadQuery B-Rep solids into a single cohesive, watertight CAD solid
   (num_solids == 1, BRepCheck_Analyzer == True).
 - Applies interface penetration overlap (0.08 mm) to guarantee clean, non-coplanar boolean unions.
@@ -14,10 +13,9 @@ Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 
 from __future__ import annotations
 
-import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import cadquery as cq
 import numpy as np

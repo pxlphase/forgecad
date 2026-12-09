@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage VRAM Orchestrator (`StageVRAMOrchestrator`).
 
-Architected according to Section 4.2 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Manages GPU memory lifecycles across the 6-stage pipeline to prevent CUDA Out Of Memory errors.
 - Tailored for:
   1. Ultra-Compute Tier (40–100 GB VRAM: NVIDIA Brev A100 / H100 / L40S): Keeps all models warm in VRAM.
@@ -14,8 +13,7 @@ Architected according to Section 4.2 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 from __future__ import annotations
 
 import gc
-import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
 
 

@@ -27,14 +27,14 @@ def main() -> None:
     p_gen = sub.add_parser("generate", help="Generate a verified CAD model (.STEP, .STL, .PY) from prompt/image")
     p_gen.add_argument("--prompt", "-p", type=str, default="", help="Natural language CAD prompt")
     p_gen.add_argument("--image", "-i", type=str, default=None, help="Path to input image / blueprint")
-    p_gen.add_argument("--out-dir", "-o", type=str, default="/tmp/forgecad_out", help="Output directory")
+    p_gen.add_argument("--out-dir", "-o", type=str, default="outputs", help="Output directory")
     p_gen.add_argument("--name", "-n", type=str, default="part", help="Output part base filename")
     p_gen.add_argument("--candidates", "-k", type=int, default=3, help="Number of swarm candidates")
     p_gen.add_argument("--no-opt", action="store_true", help="Disable CADFit continuous parameter optimization")
 
     # 2. `forgecad benchmark`
     p_bench = sub.add_parser("benchmark", help="Run the L1-L4 + Image2CAD Hidden-Target Benchmark Suite")
-    p_bench.add_argument("--out-dir", "-o", type=str, default="/tmp/forgecad_benchmark", help="Benchmark output dir")
+    p_bench.add_argument("--out-dir", "-o", type=str, default="benchmark_results", help="Benchmark output dir")
 
     # 3. `forgecad catalog`
     sub.add_parser("catalog", help="Print recommended HuggingFace datasets and RTX 4060 / Server GPU specialist models")

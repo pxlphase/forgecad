@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 2: Pixel-Aligned 3D Rough Mesh Reconstructor (`Pixal3DReconstructor`).
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Input: `MultiViewBundle` from Stage 1 (4 to 8 orthographic views + masks + camera extrinsics).
 - Primary: `TencentARC/Pixal3D` (SIGGRAPH 2026) explicit 2D-to-3D ray back-projection volume aggregation.
 - Alternative: `tencent/Hunyuan3D-2mv` DiT flow matching pipeline.
@@ -10,10 +9,8 @@ Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 
 from __future__ import annotations
 
-import math
-import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Dict, Optional
 
 import cv2
 import numpy as np

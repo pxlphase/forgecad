@@ -1,8 +1,7 @@
-"""Pre-Hackathon Dataset & Open-Weight Model Bootstrapper (RTX 4060 8GB VRAM + Server GPU Profiles).
+"""Dataset and Open-Weight Model Bootstrapper (8 GB Workstation and Server GPU Profiles).
 
-Catalogs the exact public HuggingFace repositories from 2025-2026 CAD literature and provides
-automated download/indexing utilities so you can stage weights and RAG corpora locally or on
-your 5TB Google Drive (`TOY/` folder) before the hackathon begins.
+Catalogs public HuggingFace repositories from CAD generation and reverse-engineering literature
+and provides automated download and indexing utilities for local weight and corpus staging.
 """
 
 from __future__ import annotations
@@ -78,9 +77,12 @@ RECOMMENDED_MODELS_SERVER_GPU: List[Dict[str, str]] = [
 ]
 
 
+_DEFAULT_HF_CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "hf_cache"
+
+
 def download_hf_dataset_sample(
     repo_id: str = "AICAD/Text2CAD-Bench",
-    local_dir: Path = Path("/home/antigravity/forgecad/data/hf_cache"),
+    local_dir: Path = _DEFAULT_HF_CACHE_DIR,
 ) -> Dict[str, Any]:
     """List or download metadata/files from a HuggingFace dataset repository."""
     from huggingface_hub import HfApi

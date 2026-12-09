@@ -15,7 +15,7 @@ Implements the exact evaluation metrics used across 2025-2026 CAD benchmarks
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Union
 
 import cadquery as cq
 import numpy as np

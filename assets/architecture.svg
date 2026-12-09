@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 390" width="1080" height="390" role="img" aria-label="ForgeCAD Hybrid Text and Multi-View Image to B-Rep STEP Architecture">
+  <defs>
+    <style>
+      .bg { fill: #F7F7F5; }
+      .panel { fill: #FFFFFF; stroke: #111214; stroke-width: 1.25; }
+      .panel-muted { fill: #EFEFEB; stroke: #8A8D93; stroke-width: 1; stroke-dasharray: 4 3; }
+      .accent-bar { fill: #C84B31; }
+      .rule { stroke: #DCDCD7; stroke-width: 1; }
+      .arrow { stroke: #111214; stroke-width: 1.3; fill: none; }
+      .arrow-feedback { stroke: #C84B31; stroke-width: 1.25; stroke-dasharray: 5 3; fill: none; }
+      .head { font-family: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #111214; letter-spacing: 0.02em; }
+      .sub { font-family: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif; font-size: 11px; font-weight: 400; fill: #2B2E33; }
+      .mono { font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace; font-size: 10px; fill: #52565E; }
+      .tag { font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; fill: #C84B31; letter-spacing: 0.05em; }
+      .title { font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; fill: #111214; letter-spacing: 0.06em; }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#111214"/>
+    </marker>
+    <marker id="arrowhead-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#C84B31"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1080" height="390"/>
+  <rect x="0.5" y="0.5" width="1079" height="389" fill="none" stroke="#DCDCD7" stroke-width="1"/>
+
+  <!-- Top Header Strip -->
+  <text class="title" x="24" y="28">FORGECAD // HYBRID METROLOGY, VLM SYNTHESIS &amp; SELF-HEALING OPENCASCADE B-REP LOOP</text>
+  <text class="mono" x="1056" y="28" text-anchor="end">RIGID SE(3) + STEP AP214</text>
+  <line class="rule" x1="24" y1="40" x2="1056" y2="40"/>
+
+  <!-- Block 1: Inputs -->
+  <rect class="panel" x="24" y="64" width="176" height="236"/>
+  <rect class="accent-bar" x="24" y="64" width="176" height="4"/>
+  <text class="tag" x="36" y="86">01 / INPUTS</text>
+  <text class="head" x="36" y="106">Prompt &amp; Multi-View</text>
+  <line class="rule" x1="36" y1="116" x2="188" y2="116"/>
+  <text class="sub" x="36" y="136">• Text dimensions &amp; tolerances</text>
+  <text class="sub" x="36" y="154">• 8 orthographic / iso views</text>
+  <text class="sub" x="36" y="172">• 4×4 camera extrinsics</text>
+  <text class="sub" x="36" y="190">• ISO / DIN / NEMA lookup</text>
+  <rect class="panel-muted" x="36" y="212" width="152" height="74"/>
+  <text class="mono" x="44" y="230">standards_kb.py</text>
+  <text class="mono" x="44" y="246">multiview_generator.py</text>
+  <text class="mono" x="44" y="262">8 views @ 256–512 px</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line class="arrow" x1="200" y1="182" x2="226" y2="182" marker-end="url(#arrowhead)"/>
+
+  <!-- Block 2: Deterministic Metrology & Floor -->
+  <rect class="panel" x="230" y="64" width="196" height="236"/>
+  <rect class="accent-bar" x="230" y="64" width="196" height="4"/>
+  <text class="tag" x="242" y="86">02 / GEOMETRIC FLOOR</text>
+  <text class="head" x="242" y="106">2D Metrology &amp; Carving</text>
+  <line class="rule" x1="242" y1="116" x2="414" y2="116"/>
+  <text class="sub" x="242" y="136">• OpenCV silhouette &amp; Canny</text>
+  <text class="sub" x="242" y="154">• Ray SDF visual-hull carver</text>
+  <text class="sub" x="242" y="172">• Concave crease part split</text>
+  <text class="sub" x="242" y="190">• Orthogonal bore detection</text>
+  <rect class="panel-muted" x="242" y="212" width="172" height="74"/>
+  <text class="mono" x="250" y="230">metrology.py / remesher.py</text>
+  <text class="mono" x="250" y="246">pixal3d_reconstructor.py</text>
+  <text class="mono" x="250" y="262">Floor: 0.856 Sphere Forge</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line class="arrow" x1="426" y1="182" x2="452" y2="182" marker-end="url(#arrowhead)"/>
+
+  <!-- Block 3: Open-Weight VLM & Safe DSL -->
+  <rect class="panel" x="456" y="64" width="196" height="236"/>
+  <rect class="accent-bar" x="456" y="64" width="196" height="4"/>
+  <text class="tag" x="468" y="86">03 / SYNTHESIS</text>
+  <text class="head" x="468" y="106">Local VLM + SafeCAD DSL</text>
+  <line class="rule" x1="468" y1="116" x2="640" y2="116"/>
+  <text class="sub" x="468" y="136">• Qwen2.5-Coder &amp; Qwen2-VL</text>
+  <text class="sub" x="468" y="154">• Global-frame SafeCAD (`fc`)</text>
+  <text class="sub" x="468" y="172">• Boolean overcut EPS=0.02mm</text>
+  <text class="sub" x="468" y="190">• Explicit `PARAMS` dictionary</text>
+  <rect class="panel-muted" x="468" y="212" width="172" height="74"/>
+  <text class="mono" x="476" y="230">orchestrator.py / safe_cq.py</text>
+  <text class="mono" x="476" y="246">vram_orchestrator.py</text>
+  <text class="mono" x="476" y="262">Ollama / BF16 / 4-bit NF4</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line class="arrow" x1="652" y1="182" x2="678" y2="182" marker-end="url(#arrowhead)"/>
+
+  <!-- Block 4: Self-Healing OpenCascade B-Rep Kernel -->
+  <rect class="panel" x="682" y="64" width="204" height="236"/>
+  <rect class="accent-bar" x="682" y="64" width="204" height="4"/>
+  <text class="tag" x="694" y="86">04 / B-REP VERIFIER</text>
+  <text class="head" x="694" y="106">OpenCascade &amp; CADFit</text>
+  <line class="rule" x1="694" y1="116" x2="874" y2="116"/>
+  <text class="sub" x="694" y="136">• `safe_fillet` radius bisection</text>
+  <text class="sub" x="694" y="154">• `BRepCheck_Analyzer` gate</text>
+  <text class="sub" x="694" y="172">• UV-normal hole vs. boss test</text>
+  <text class="sub" x="694" y="190">• Compass `PARAMS` optimizer</text>
+  <rect class="panel-muted" x="694" y="212" width="180" height="74"/>
+  <text class="mono" x="702" y="230">inspector.py / cad_tests.py</text>
+  <text class="mono" x="702" y="246">param_optimizer.py</text>
+  <text class="mono" x="702" y="262">Euler χ = V - E + F audit</text>
+
+  <!-- Arrow 4 -> 5 -->
+  <line class="arrow" x1="886" y1="182" x2="912" y2="182" marker-end="url(#arrowhead)"/>
+
+  <!-- Block 5: SE(3) ICP & STEP Export -->
+  <rect class="panel" x="916" y="64" width="140" height="236"/>
+  <rect class="accent-bar" x="916" y="64" width="140" height="4"/>
+  <text class="tag" x="928" y="86">05 / OUTPUT</text>
+  <text class="head" x="928" y="106">SE(3) &amp; STEP</text>
+  <line class="rule" x1="928" y1="116" x2="1044" y2="116"/>
+  <text class="sub" x="928" y="136">• 24-rot SO(3) ICP</text>
+  <text class="sub" x="928" y="154">• Kabsch SVD</text>
+  <text class="sub" x="928" y="172">• 4-term scorer</text>
+  <text class="sub" x="928" y="190">• 1-solid `.STEP`</text>
+  <rect class="panel-muted" x="928" y="212" width="116" height="74"/>
+  <text class="mono" x="934" y="230">pose_normalizer</text>
+  <text class="mono" x="934" y="246">Mean: 0.877</text>
+  <text class="mono" x="934" y="262">Peak: 0.997</text>
+
+  <!-- Feedback Loop Arrow from Block 4 back to Block 3 -->
+  <path class="arrow-feedback" d="M 784 300 L 784 344 L 554 344 L 554 304" marker-end="url(#arrowhead-accent)"/>
+  <text class="mono" x="669" y="362" text-anchor="middle">Self-healing feedback: BRepReport Face/Hole ID table + CADTests residual delta (max 2 rounds)</text>
+</svg>

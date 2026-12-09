@@ -23,8 +23,9 @@ from huggingface_hub import HfApi, snapshot_download
 from forgecad.datasets.hf_bootstrapper import (
     RECOMMENDED_DATASETS,
     RECOMMENDED_MODELS_RTX4060,
-    RECOMMENDED_MODELS_SERVER_GPU,
 )
+
+_DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "hf_cache"
 
 
 def main() -> None:
@@ -44,7 +45,7 @@ def main() -> None:
     parser.add_argument(
         "--cache-dir",
         type=str,
-        default="/home/antigravity/forgecad/data/hf_cache",
+        default=str(_DEFAULT_CACHE_DIR),
         help="Target directory for downloaded assets",
     )
     args = parser.parse_args()

@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 4: 3D Semantic Part Segmentation (`SegviGenPartSegmenter`).
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Input: Watertight `clean_mesh: trimesh.Trimesh` from Stage 3.
 - Primary Model: `fenghora/SegviGen` (SIGGRAPH 2026 Journal) generative active-voxel part colorization
   (+40% IoU over P3-SAM).
@@ -12,15 +11,12 @@ Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 
 from __future__ import annotations
 
-import colorsys
-import os
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple
 
 import networkx as nx
 import numpy as np
-from scipy.spatial import cKDTree
 import trimesh
 
 import manifold3d

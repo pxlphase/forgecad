@@ -1,6 +1,5 @@
 """ForgeCAD v3.0 Stage 3: Watertight Manifold Remesher & Feature-Preserving Smoother (`ManifoldRemesher`).
 
-Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 - Input: `rough_mesh: trimesh.Trimesh` from Stage 2.
 - 1. Floating Component Removal: Cleans disconnected noise fragments smaller than 1% volume.
 - 2. Guaranteed Watertight 2-Manifold Conversion: Uses `manifold3d.Manifold` CSG self-union to resolve
@@ -13,14 +12,12 @@ Architected according to Section 5 of `MASTER_ARCHITECTURE_BLUEPRINT_2026.md`:
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional
 
 import manifold3d
 import numpy as np
 import trimesh
-from scipy.spatial import cKDTree
 
 from forgecad.kernel.pose_normalizer import CanonicalPoseConfig, canonicalize_mesh
 

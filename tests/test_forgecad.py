@@ -23,19 +23,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import cadquery as cq
-import numpy as np
-import pytest
 
-from forgecad.agent.standards_kb import (
-    compile_assertions_from_prompt,
-    extract_engineering_standards,
-)
+from forgecad.agent.standards_kb import extract_engineering_standards
 from forgecad.datasets.benchmark_suite import run_hidden_target_benchmark
 from forgecad.eval.cad_tests import CADSpecAssertions, run_cad_tests
 from forgecad.eval.metrics import compute_geometric_similarity
 from forgecad.kernel.inspector import inspect_shape
 from forgecad.kernel.pose_normalizer import align_meshes_24_icp
-from forgecad.kernel.safe_cq import execute_cad_script, shape_to_trimesh
+from forgecad.kernel.safe_cq import execute_cad_script
 from forgecad.vision.param_optimizer import optimize_parameters_to_mesh
 
 

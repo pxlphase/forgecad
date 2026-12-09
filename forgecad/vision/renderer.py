@@ -11,7 +11,6 @@ Provides two rendering pipelines:
 
 from __future__ import annotations
 
-import io
 import math
 from pathlib import Path
 from typing import Dict, Optional, Tuple, Union
@@ -21,7 +20,6 @@ import cv2
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 from PIL import Image
 import trimesh
@@ -314,7 +312,9 @@ def render_diagnostic_sheet(
 
     plt.tight_layout(rect=[0, 0.01, 1, 0.94])
     if output_path is None:
-        output_path = Path("/tmp/forgecad_diagnostic_sheet.png")
+        import tempfile
+
+        output_path = Path(tempfile.gettempdir()) / "forgecad_diagnostic_sheet.png"
     else:
         output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -16,7 +16,6 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 import cadquery as cq
 import numpy as np
-from scipy.optimize import minimize
 import trimesh
 
 from forgecad.eval.metrics import compute_geometric_similarity

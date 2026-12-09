@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "forgecad"
 version = "0.1.0"
-description = "Hybrid Agentic Text/Image-to-CAD System with Safe B-Rep Kernel, Vision2CAD Explicit Referencing, CADTests Verification, and Continuous Parameter Optimization"
+description = "Autonomous Text and Multi-View Image to B-Rep STEP CAD Agent with OpenCascade Topology Verification and Rigid SE(3) Evaluation"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -27,6 +27,22 @@ dependencies = [
     "manifold3d>=2.5.0",
     "scikit-image>=0.20.0",
 ]
+
+[project.optional-dependencies]
+gpu = [
+    "torch>=2.2.0",
+    "transformers>=4.45.0",
+    "diffusers>=0.30.0",
+    "accelerate>=0.33.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.26.0",
+]
+
+[project.urls]
+Homepage = "https://pxlphase.github.io/projects/prompt-to-cad/"
+Repository = "https://github.com/pxlphase/forgecad"
 
 [project.scripts]
 forgecad = "forgecad.cli:main"

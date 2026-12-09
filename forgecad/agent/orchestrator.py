@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -37,11 +37,7 @@ from forgecad.kernel.safe_cq import (
     shape_to_trimesh,
 )
 from forgecad.vision.metrology import ImageMetrologyReport, analyze_input_image
-from forgecad.vision.param_optimizer import (
-    OptimizationResult,
-    optimize_parameters_to_image,
-    optimize_parameters_to_mesh,
-)
+from forgecad.vision.param_optimizer import OptimizationResult, optimize_parameters_to_image
 from forgecad.vision.renderer import (
     render_diagnostic_sheet,
     render_silhouette_and_edges,
@@ -55,7 +51,7 @@ class GenerationRequest:
 
     prompt: str = ""
     image_path: Optional[Union[str, Path]] = None
-    output_dir: Union[str, Path] = "/tmp/forgecad_out"
+    output_dir: Union[str, Path] = "outputs"
     part_name: str = "part"
     n_candidates: int = 3
     max_refinement_rounds: int = 2

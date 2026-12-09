@@ -553,10 +553,10 @@
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">
         Click a 3D face (or choose a target face on the right) and tell the agent how to modify the part — supports <b>3D text engraving/embossing</b>, holes, bosses, pockets, and dimensions:
       </div>
-      <textarea id="chatEditInput" style="min-height:62px;" placeholder="e.g. 'Engrave word FORGE on top face' or 'Engrave HAMTA on front face' or 'Drill a 10mm hole on this face'" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();runChatEdit();}"></textarea>
+      <textarea id="chatEditInput" style="min-height:62px;" placeholder="e.g. 'Engrave word FORGE on top face' or 'Engrave REV-A on front face' or 'Drill a 10mm hole on this face'" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();runChatEdit();}"></textarea>
       <div class="chip-row">
         <span class="quick-chip" onclick="quickChatEdit('Engrave word FORGE on top face')">Aa Engrave "FORGE" (Top)</span>
-        <span class="quick-chip" onclick="quickChatEdit('Engrave word HAMTA on front face')">Aa Engrave "HAMTA" (Front)</span>
+        <span class="quick-chip" onclick="quickChatEdit('Engrave word REV-A on front face')">Aa Engrave "REV-A" (Front)</span>
         <span class="quick-chip" onclick="quickChatEdit('Emboss text V2 on top face')">Aa Emboss "V2" (Raised)</span>
         <span class="quick-chip" onclick="quickChatEdit('Add 4 polar holes of 6 mm on a 60 mm bolt circle')">&#8853; 4 Polar Holes</span>
         <span class="quick-chip" onclick="quickChatEdit('Add a 22 mm cylindrical boss of height 14 mm on top')">&#9650; Top Boss</span>
